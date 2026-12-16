@@ -1,0 +1,87 @@
+{
+  "snapshot_id": "xm-policy-2026-q4",
+  "verified_as_of": "2026-12-16",
+  "provenance_note": "条款为结构化释义，官方全文见各来源；合成锚点不是公文条号。冻结回放口径仅供评测，不是现行依据。",
+  "policies": [
+    {
+      "doc_version_id": "xk2025-2", "doc_number": "厦科规〔2025〕2号", "doc_title": "加快高新技术企业发展若干措施", "department": "厦门市科学技术局、厦门市财政局", "region_scope": "厦门市", "policy_category": "hte", "status": "active", "effective_date": "2025-05-07", "expiry_date": "2028-05-06", "source_url": "https://www.investxiamen.org.cn/show/979.html",
+      "clauses": [
+        {"anchor_id":"xk2025-2#meta-1","section_path":"第四项","title":"政策有效期与年度申报通知","topic":"hte_validity","text":"本通知自2025年5月7日发文之日起执行，有效期3年，2026年现行有效。市科技局和市财政局负责解释；厦科规〔2024〕3号废止。各区可结合实际另定政策。文件有效不等于批次已开放，操作以年度申报通知为准。"},
+        {"anchor_id":"xk2025-2#art-1-1","section_path":"第一项 / 认定基础奖励与兑现说明","title":"国家级高企首次及重新认定基础奖励","topic":"hte_base","text":"依据厦科规〔2025〕2号，通过国家级高新技术企业认定（首次或重新认定）的企业，市级基础奖励为10万元。认定奖励免申即享，主管部门审核后按类别发放。","benchmark_text":"依据厦科规〔2025〕2号，通过国家级高新技术企业认定（首次或重新认定）给予10万元基础奖励，按免申即享办理。","related_sources":["https://fdi.swt.fujian.gov.cn/show-23517.html"],"amount_wan":10},
+        {"anchor_id":"xk2025-2#art-1-2","section_path":"第二项","title":"上年度研究开发费用达到200万元叠加","topic":"hte_rd","text":"通过国家级高新技术企业认定且申报上年度研究开发费用总额达到200万元（含）的企业，在认定基础奖励上再给予10万元。","amount_wan":10},
+        {"anchor_id":"xk2025-2#art-1-3","section_path":"第一项 / 市高衔接","title":"市级高新技术企业出库衔接首次认定","topic":"hte_exit","text":"资格有效期内的市级高新技术企业，首次通过国家级高新技术企业认定，再给予2万元；重新认定不适用这项首次衔接。","amount_wan":2},
+        {"anchor_id":"xk2025-2#art-2-1","section_path":"第三项","title":"有效国家级高企孵化子公司持股奖励","topic":"hte_incubation","text":"有效期内的国家级高企孵化企业首次获国家级高企认定，且母企业持股不低于30%的，结合实际投入、技术支持等因素给予20万元奖励。孵化奖励公开申报，按当年通知提交。","benchmark_text":"有效国家级高企孵化的企业首次通过国家级高企认定，母企业持股不低于30%的，结合投入与技术支持给予20万元奖励，按公开申报办理。","related_sources":["https://www.investxiamen.org.cn/detail/11446.html"],"amount_wan":20},
+        {"anchor_id":"xk2025-2#art-3-1","section_path":"配套税务依据（非该文件条款）","title":"高企税率、亏损结转及先进制造业增值税","topic":"hte_tax","source_url":"https://12366.chinatax.gov.cn/bzds/059/059-5-5.html","related_sources":["https://fgk.chinatax.gov.cn/zcfgk/c102416/c5212095/content.html"],"source_kind":"practice","text":"符合条件的高新技术企业所得税减按15%；亏损结转方面，具备高企或科技型中小企业资格年度之前5个年度未弥补的亏损，最长结转10年。2023—2027年符合条件并纳入名单的先进制造业企业可按当期可抵扣进项税额加计5%抵减应纳增值税。分别核对企业所得税法第28条、财税〔2018〕76号及财政部 税务总局公告2023年第43号。"}
+      ]
+    },
+    {
+      "doc_version_id":"xfbg2024-11","doc_number":"厦府办规〔2024〕11号","doc_title":"厦门市支持专精特新企业高质量发展的若干措施","department":"厦门市人民政府办公厅","region_scope":"厦门市","policy_category":"sme","status":"active","effective_date":"2024-09-12","expiry_date":"2026-12-31","source_url":"https://www.investxiamen.org.cn/show/873.html",
+      "clauses":[
+        {"anchor_id":"xfbg2024-11#art-1-1","section_path":"第二部分（一）第2项 / 首次认定","title":"首次国家级专精特新小巨人一次性奖励","topic":"sme_giant","text":"厦府办规〔2024〕11号对首次获评专精特新“小巨人”的企业，市级与区级分别规定一次性50万元奖励。50万元是单级名义标准，不是市区合计；按属地和当批兑现通知分别核实。","benchmark_text":"厦府办规〔2024〕11号对首次认定的专精特新“小巨人”企业给予50万元一次性市级奖励，按市区协同机制兑现；不能按复核次数重复领取。","amount_wan":50},
+        {"anchor_id":"xfbg2024-11#art-1-2","section_path":"梯度培育 / 重点支持","title":"重点支持的优质中小企业（小巨人后备企业）绩效","topic":"sme_reserve","text":"重点支持的优质中小企业按培育绩效分三年最高给予30万元奖补，具体取决于绩效评价，并非一次性无条件发放。","amount_wan":30},
+        {"anchor_id":"xfbg2024-11#art-2-1","section_path":"融资支持 / 技术创新基金","title":"固投贷、研发贷和技术创新基金企业固定融资成本","topic":"sme_loan","text":"符合条件的小巨人项目使用市技术创新基金时，企业承担固定融资成本2%/年。单家企业固定资产投资融资额度上限提高至10亿元，研发融资额度上限提高至1亿元；须满足基金审核条件。","table_rows":[{"项目":"固投贷","上限":"10亿元","企业融资成本":"2%/年"},{"项目":"研发贷","上限":"1亿元","企业融资成本":"2%/年"}]},
+        {"anchor_id":"xfbg2024-11#art-2-2","section_path":"数字化改造","title":"购买工业软件、数据采集网关和数字化水平等级","topic":"sme_digital","text":"符合支持对象购买软件、网关、路由等必要数据采集传输设备做数字化改造，改造后须达到数字化水平二级以上。专项资金管理办法规定最高按实际投入30%补助，二级最高20万元，三级及以上最高25万元。","table_rows":[{"等级":"二级","上限":"20万元"},{"等级":"三级及以上","上限":"25万元"}]},
+        {"anchor_id":"xfbg2024-11#art-2-3","section_path":"第二部分（三）第7项 / 管理咨询","title":"专业机构管理咨询服务","topic":"sme_consulting","text":"符合条件的专精特新企业管理咨询项目按实际发生服务费用最高50%补助，每企每年最高30万元。应按当年通知核对对象、费用凭证与项目约束；培育绩效奖补不等于自动取得管理咨询补助。"},
+        {"anchor_id":"xfbg2024-11#portal-1","section_path":"公开办理入口（实务索引）","title":"本地培育专区网址及工信部国字号入口","topic":"sme_portal","source_kind":"practice","source_url":"https://www.investxiamen.org.cn/show/664.html","text":"厦门市优质中小企业培育专区为 py.xmsme.cn；区别于工信部全国梯度培育平台。新批次按厦门市工信局通知操作。"}
+      ]
+    },
+    {
+      "doc_version_id":"xgx2025-fund","doc_number":"厦工信规〔2025〕2号","doc_title":"厦门市中小企业发展专项资金使用管理办法","department":"厦门市工业和信息化局、厦门市财政局","region_scope":"厦门市","policy_category":"sme","status":"active","effective_date":null,"expiry_date":null,"source_url":"https://www.investxiamen.org.cn/show/971",
+      "clauses":[{"anchor_id":"xgx2025-fund#art-rename","section_path":"重点支持对象 / 术语对照","title":"原小巨人后备企业称谓调整优化","topic":"sme_rename","text":"新版专项资金使用管理办法使用“重点支持的优质中小企业”表述。不能仅因旧名称搜不到就认定补助取消；结合厦府办规〔2024〕11号，优化后的培育绩效奖补分三年最高30万元。"}]
+    },
+    {
+      "doc_version_id":"xkg2024-5","doc_number":"厦科规〔2024〕5号","doc_title":"厦门市企业研发费用补助管理办法（2024版）","department":"厦门市科学技术局","region_scope":"厦门市","policy_category":"rd_subsidy","status":"superseded","effective_date":"2024-12-20","expiry_date":"2026-04-26","source_url":"https://www.investxiamen.org.cn/detail/12022.html",
+      "clauses":[
+        {"anchor_id":"xkg2024-5#art-2-1","section_path":"历史办法及2025年申报通知 / 条件","title":"规上企业加计扣除、正增长与申报资格","topic":"rd_eligibility","text":"历史批次对象是在厦登记注册并实际经营的规上工业、规上软件和信息技术服务业企业；在5月31日年度汇算清缴结束前享受研发费用加计扣除。上一年均须有自主研发费用，当年须高于200万元并实现正增长。"},
+        {"anchor_id":"xkg2024-5#art-3-1","section_path":"历史办法及2025年申报通知 / 基础补助","title":"每满200万元阶梯补助、倍增计划上限与预算","topic":"rd_base","text":"该历史阶梯口径：自主研发费用每满200万元最高补10万元，常规最高500万元，先进制造业倍增计划企业最高奖补1000万元；年度自主研发超过1000万元按可获补助额再增加5%。实拨由主管部门审核并按财政预算确定。","benchmark_text":"冻结快照的现行阶梯口径：每满200万元最高补10万元，常规最高500万元，倍增计划最高1000万元；超过1000万元在补助额上再加5%。相对于基准旧比例口径已修订；主管部门审核并按预算确定实际金额。","table_rows":[{"条件":"每满200万元","最高补助":"10万元"},{"条件":"常规/倍增计划","历史上限":"500万元/1000万元"},{"条件":"研发超过1000万元","加码":"基础补助额5%"}]},
+        {"anchor_id":"xkg2024-5#art-3-2","section_path":"历史办法及2025年申报通知 / 奖励","title":"研发高增长奖励门槛与档位","topic":"rd_growth","text":"当自主研发费用高于500万元且增速超过20%，最高奖励30万元；增速超过40%的最高50万元，按高档计。年度财政预算影响实拨比例。","table_rows":[{"费用条件":">500万元","增长率":">20%","上限":"30万元"},{"费用条件":">500万元","增长率":">40%","上限":"50万元"}]},
+        {"anchor_id":"xkg2024-5#art-4-1","section_path":"历史批次 / 申报流程","title":"i厦门 i财政 厦企通申报路径与窗口","topic":"rd_portal","text":"2025批次为11月26日至12月10日18时。登录i厦门法人账号，进入i财政、厦企通，在项目申报中选择市科技局对应年度项目。5月31日税务时点与下半年项目申报窗口不是一回事；年度申报通知为准。","benchmark_text":"在5月31日税务汇算后，研补通常在下半年组织，项目基准记录8月至12月为观察区间，不是固定窗口。按年度申报通知，经i厦门 → i财政 → 厦企通 → 项目申报 → 市科技局办理。"}
+      ]
+    },
+    {
+      "doc_version_id":"xk2023-1","doc_number":"厦科规〔2023〕1号","doc_title":"研发旧口径对照（含冻结数据标签）","department":"厦门市科学技术局","region_scope":"厦门市","policy_category":"rd_subsidy","status":"superseded","effective_date":"2023-03-30","expiry_date":null,"source_url":"https://www.investxiamen.org.cn/detail/7604.html",
+      "clauses":[{"anchor_id":"xk2023-1#legacy-rd","section_path":"冻结评测历史标签（非公文引文）","title":"基础10%+增量12%旧比例说法","topic":"rd_legacy","source_kind":"benchmark_only","text":"冻结评测将“基础10%+增量12%”标作被阶梯标准修订的旧口径。公开的2023批次依据该文时，对规上适用的即为满200万元补10万元阶梯，不能把该标签当作此文条款。"},{"anchor_id":"xk2023-1#actual-tier","section_path":"2023年研补兑现通知 / 规上企业标准","title":"2023年公开通知的实际规上研发补助阶梯","topic":"rd_legacy","text":"2023年公开兑现通知援引厦科规〔2023〕1号，对规上工业、规上软件和信息技术企业的适用口径已经采用自主研发费用每满200万元给予10万元的阶梯，并非基础10%加增量12%。"}]
+    },
+    {
+      "doc_version_id":"xk2026-2","doc_number":"厦科规〔2026〕2号","doc_title":"厦门市企业研发费用补助管理办法（2026版）","department":"厦门市科学技术局","region_scope":"厦门市","policy_category":"rd_subsidy","status":"active","effective_date":"2026-04-26","expiry_date":"2029-04-25","source_url":"https://www.investxiamen.org.cn/show/1065.html",
+      "clauses":[
+        {"anchor_id":"xk2026-2#eligibility","section_path":"第二条、第三条、第十条","title":"现行研发补助对象、批次通知及旧规废止","topic":"rd_eligibility","related_sources":["https://sti.xm.gov.cn/xxgk/zfxxgk/zc/xzgfxwj/202603/P020260326614421705853.pdf"],"text":"在厦门实际经营并开展自主研发，年度所得税汇算清缴结束前申报享受加计扣除。研发认定与费用归集遵循财税〔2015〕119号、税务总局公告2017年第40号及加计扣除执行指引，调整时遵循新文件。市科技局下半年发年度通知，明确条件、标准、流程、时间和其他要求。企业按期申报并对归集和填报真实性、准确性负责；主管部门核查项目及费用、涉黑涉恶、信用及同类补助查重。资金按预算及比例兑现，拟拨付名单公示7天无异议后办理拨付；未完成的核查或费用调整后分批处理。2026年4月26日起执行，有效期3年，2024版同时废止。"},
+        {"anchor_id":"xk2026-2#duplicate-funding","section_path":"第四条 / 补助资金查重","title":"现行研发补助就高不重复及基数扣减","topic":"mutex","text":"研补与市级研发类财政补助，对申报年度取得的资金相互查重，按就高不重复享受。与各级政府已有协议约定不得重复享受市级普惠扶持的企业，在协议有效期内不再申报研补，并及时向市科技局报备。市级科技计划项目和产学研合作项目取得的资金，应从研补计算基数扣除，不重复享受。"},
+        {"anchor_id":"xk2026-2#check","section_path":"第八条、第九条 / 核退及真实性","title":"研补抽查及虚假申报","topic":"honesty","text":"申报数据应真实合规；虚假材料骗取补助将被追缴并取消后续5年申报市级财政科技资金资格。金额和材料以年度通知为准。"}
+      ]
+    },
+    {
+      "doc_version_id":"xk2026-1","doc_number":"厦科规〔2026〕1号","doc_title":"关于支持企业加强研发活动加大研发投入的若干措施","department":"厦门市科学技术局","region_scope":"厦门市","policy_category":"rd_subsidy","status":"active","effective_date":"2026-03-05","expiry_date":"2029-03-04","source_url":"https://www.investxiamen.org.cn/show/1062.html",
+      "clauses":[{"anchor_id":"xk2026-1#rd-growth","section_path":"第一项 / 研发费用补助","title":"现行研发增量补助与大额研发分档","topic":"rd_base","text":"年度营业收入达到2000万元且年度自主研发费用高于200万元的企业，研发费用增量每满100万元最高补助10万元、最高500万元。自主研发费用达到2亿元但不足5亿元、达到5亿元但不足10亿元，分别对应200万元、300万元档，和增量补助择一。10亿元及以上龙头企业另有专门机制；具体以当年通知为准。","table_rows":[{"条件":"增量每满100万元","最高补助":"10万元","上限":"500万元"},{"条件":"2亿元至不足5亿元","档位":"200万元"},{"条件":"5亿元至不足10亿元","档位":"300万元"}]}]
+    },
+    {
+      "doc_version_id":"compliance-2026","doc_number":"实务索引（非规范性文件）","doc_title":"财税统材料与高企合规预检索引","department":"市科技局历史批次、国家高企认定及研发加计扣除口径","region_scope":"厦门市","policy_category":"compliance","status":"active","effective_date":null,"expiry_date":null,"source_url":"https://www.investxiamen.org.cn/detail/12022.html",
+      "clauses":[
+        {"anchor_id":"compliance-2026#mat-list-1","section_path":"2025年批次材料 / 历史清单","title":"申报表、承诺书、公章、统计101-1与107-2、更正附件","topic":"materials","source_kind":"practice","text":"历史批次用系统申报表及承诺书盖企业公章并上传；按年度提交完整版企业所得税纳税申报表及A107012、纳税证明和盖章统计101-1与107-2。更正申报备齐更正前后完整版本和更正记录日期截图；无电子税务章按批次要求补盖公章。新批次需重新核对清单。","table_rows":[{"材料":"申报表、承诺书","核验":"企业公章"},{"材料":"A107012及完整年报、纳税证明","核验":"年度、正式申报时点与更正记录"},{"材料":"统计101-1、107-2","核验":"盖章、单位与研发统计口径"}]},
+        {"anchor_id":"compliance-2026#hte-ratio-1","section_path":"国科发火〔2016〕32号 / 第十一条","title":"高企认定复审高品收入和科技人员占比","topic":"hte_ratio","source_kind":"practice","source_url":"https://www.gov.cn/gongbao/content/2016/content_5076985.htm","text":"近一年高新技术产品（服务）收入占同期总收入比例不低于60%；科技人员占当年职工总数比例不低于10%。还须核对认定管理办法的其他条件。"},
+        {"anchor_id":"compliance-2026#mutex-1","section_path":"历史研补通知 / 查重说明","title":"就高不重复与同成本专项查重","topic":"mutex","source_kind":"practice","text":"同一成本若被适用条款认定重复资助，按项目适用的查重约束处理，不得重复享受。历史研补还对规定的市级科技计划及产学研项目资金作基数扣减，不宜一律按两额取大。","benchmark_text":"基准互斥示例：同一研发事项有普惠和同口径市级专项时按就高不重复，不重复享受；独立认定奖励与同一研发成本不是同一互斥组。"},
+        {"anchor_id":"compliance-2026#nontax-1","section_path":"研发费用归集 / 不征税收入","title":"不征税收入资金形成的研发费用扣除","topic":"nontax","source_kind":"practice","source_url":"https://www.chinatax.gov.cn/","text":"作为不征税收入处理的财政性资金用于研发形成的费用或无形资产，不作为加计扣除基数；测算须扣除对应金额，不能简单拿账面研发总额直接计算。"},
+        {"anchor_id":"compliance-2026#audit-honesty-1","section_path":"年度申报通知 / 真实性与核查","title":"虚增研发调账、成本归集真实性与抽查","topic":"honesty","source_kind":"practice","text":"研发费用必须按真实、合规用途归集，账税统差额不等于造假，应保留证据备查；虚假申报可能触发抽查、追缴或资格限制。不得以非研发费用填高研发支出。"}
+      ]
+    },
+    {
+      "doc_version_id":"xa-guide-2026","doc_number":"办事索引（非规范性文件）","doc_title":"翔安区、同翔高新城办理导航与未核实金额边界","department":"翔安区科技和工信商务局 / 厦门市相关主管部门","region_scope":"厦门市翔安区","policy_category":"local_guide","status":"active","effective_date":null,"expiry_date":null,"source_url":"https://www.xiangan.gov.cn/",
+      "clauses":[
+        {"anchor_id":"xa-guide-2026#portal-1","section_path":"公开办理导航","title":"翔安企业市级政策申报入口","topic":"rd_portal","source_kind":"practice","text":"历史市级研补路径为i厦门 → i财政 → 厦企通。高企等科技业务看厦门市科技业务综合管理平台；中小企业看厦门市优质中小企业培育专区 py.xmsme.cn。平台能访问不代表当期可申报。"},
+        {"anchor_id":"xa-guide-2026#district-1","section_path":"属地核实指引","title":"翔安区级追加配套与特别补贴待确认","topic":"district","source_kind":"practice","text":"对指定年度、行业、批次未公开或尚未核实的区级配套，不填写具体金额、不并入厦门市级测算；请以翔安区科技和工信商务局官网公开通知为准，当前金额待确认。"}
+      ]
+    }
+  ],
+  "batch_rules": [
+    {"project":"hte_recognition","applicable_year":2026,"batch_window_status":"notice_required","doc_version_id":"xk2025-2","portal":"厦门市科学技术局","rule":"认定奖励兑现与开放窗口按年度通知；孵化奖励另核批次。"},
+    {"project":"sme_cultivation","applicable_year":2026,"batch_window_status":"notice_required","doc_version_id":"xfbg2024-11","portal":"py.xmsme.cn","rule":"按具体认定、绩效评价或专项通知分别办理。"},
+    {"project":"rd_subsidy","applicable_year":2025,"batch_window_status":"closed","doc_version_id":"xkg2024-5","filing_cutoff":"2025-05-31","opens_at":"2025-11-26","closes_at":"2025-12-10T18:00:00+08:00","portal":"i厦门 → i财政 → 厦企通","rule":"历史批次，不作为2026年入口已开放的证明。"},
+    {"project":"rd_subsidy","applicable_year":2026,"batch_window_status":"notice_required","doc_version_id":"xk2026-2","portal":"以年度通知为准","rule":"2026正式申报窗口和材料表未在本库核实，不推定沿用2025批次。"},
+    {"project":"xiangan_match","applicable_year":2026,"batch_window_status":"notice_required","doc_version_id":"xa-guide-2026","portal":"翔安区政府官网","rule":"按项目、属地、年度和是否已获本级兑现分别核验。"}
+  ],
+  "diffs": [
+    {"old_anchor_id":"xk2023-1#legacy-rd","new_anchor_id":"xkg2024-5#art-3-1","scope":"benchmark_legacy","change":"冻结评测：旧比例说法改为按年度研发总量阶梯；旧标签不属于已核实公文原文。"},
+    {"old_anchor_id":"xkg2024-5#art-2-1","new_anchor_id":"xk2026-2#eligibility","scope":"official","change":"2026-04-26新办法生效并废止2024版；实际申报对象、标准和材料按年度通知核验。"},
+    {"old_anchor_id":"xkg2024-5#art-3-1","new_anchor_id":"xk2026-1#rd-growth","scope":"official","change":"历史总量阶梯与2026增量阶梯及大额分档不得混算。"}
+  ]
+}

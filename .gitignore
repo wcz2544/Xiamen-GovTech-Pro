@@ -1,0 +1,26 @@
+# Dependencies
+/node_modules
+/.pnp
+.pnp.*
+
+# Next.js
+/.next/
+/out/
+/build
+
+# Environment & Secrets (NEVER commit API keys)
+.env
+.env.local
+.env.*.local
+
+# Internal agent coordination context
+.agent-context/
+
+# OS & Logs
+.DS_Store
+Thumbs.db
+*.log
+npm-debug.log*
+.vercel
+*.tsbuildinfo
+next-env.d.ts

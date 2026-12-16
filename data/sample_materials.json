@@ -1,0 +1,23 @@
+{
+  "provenance": "虚构演示企业及结构化字段，非实际税表或印章鉴定记录。",
+  "cases": [
+    {"id":"case-pass","label":"合规标杆","materials":{"policy_type":"rd_subsidy","entity_name":"厦门鹭芯微电子有限公司","batch_year":2026,"is_above_scale":true,"industry":"规上工业","docs":{
+      "application_form":{"present":true,"stamp_status":"official_company_seal_matched","stamp_entity":"厦门鹭芯微电子有限公司"},
+      "commitment_letter":{"present":true,"stamp_status":"official_company_seal_matched","stamp_entity":"厦门鹭芯微电子有限公司"},
+      "tax_return_a107012":{"present":true,"years_complete":true,"filing_event_type":"annual_settlement_with_rd_deduction","filing_date":"2026-05-18","rd_amount_raw":6200000,"unit":"元","prev_year_rd_wan":480},
+      "tax_certificate":{"present":true,"stamp_status":"official_company_seal_matched"},"stat_101_1":{"present":true,"stamp_status":"official_company_seal_matched"},
+      "stat_107_2":{"present":true,"stamp_status":"official_company_seal_matched","rd_amount_raw":620,"unit":"万元"},"audit_report":{"present":true,"rd_amount_raw":620,"unit":"万元"}
+    }}},
+    {"id":"case-stamp-late","label":"缺章、逾期、缺统计表","materials":{"policy_type":"rd_subsidy","entity_name":"厦门翔安云航智能装备有限公司","batch_year":2026,"is_above_scale":true,"industry":"规上工业","docs":{
+      "application_form":{"present":true,"stamp_status":"missing_seal"},"commitment_letter":{"present":true,"stamp_status":"finance_seal_only"},
+      "tax_return_a107012":{"present":true,"years_complete":true,"filing_event_type":"annual_settlement_with_rd_deduction","filing_date":"2026-06-05","rd_amount_raw":468,"unit":"万元","prev_year_rd_wan":380},
+      "tax_certificate":{"present":true,"stamp_status":"official_company_seal_matched"},"stat_101_1":{"present":true,"stamp_status":"official_company_seal_matched"},"stat_107_2":{"present":false},"audit_report":{"present":true,"rd_amount_raw":468,"unit":"万元"}
+    }}},
+    {"id":"case-3table-diff","label":"财税统口径差额140万元","materials":{"policy_type":"rd_subsidy","entity_name":"厦门火炬智感科技有限公司","batch_year":2026,"is_above_scale":true,"industry":"规上工业","docs":{
+      "application_form":{"present":true,"stamp_status":"official_company_seal_matched","stamp_entity":"厦门火炬智感科技有限公司"},"commitment_letter":{"present":true,"stamp_status":"official_company_seal_matched","stamp_entity":"厦门火炬智感科技有限公司"},
+      "tax_return_a107012":{"present":true,"years_complete":true,"filing_event_type":"annual_settlement_with_rd_deduction","filing_date":"2026-05-19","rd_amount_raw":520,"unit":"万元","prev_year_rd_wan":400},
+      "tax_certificate":{"present":true,"stamp_status":"official_company_seal_matched"},"stat_101_1":{"present":true,"stamp_status":"official_company_seal_matched"},
+      "stat_107_2":{"present":true,"stamp_status":"official_company_seal_matched","rd_amount_raw":380,"unit":"万元"},"audit_report":{"present":true,"rd_amount_raw":520,"unit":"万元"}
+    }}}
+  ]
+}
