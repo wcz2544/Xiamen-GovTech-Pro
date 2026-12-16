@@ -11,6 +11,7 @@ import {
   Trash2,
   UploadCloud,
 } from 'lucide-react';
+import { fetchPrereviewPresets, runPrereviewApi } from '../../lib/client/backend';
 import { analyzeSealImageInBrowser, type SealVisualAnalysis } from '../../lib/client/sealPreview';
 import type { MaterialOverride } from '../../lib/types';
 import type {
@@ -62,11 +63,8 @@ export function PrereviewWorkspace({ settings, roleView }: PrereviewWorkspacePro
   const fileInputRef = useRef<HTMLInputElement | null>(null);
 
   useEffect(() => {
-    fetch('/api/prereview')
-      .then((r) => r.json())
-      .then((data) => {
-        setPresets(data.cases ?? []);
-      })
+    fetchPrereviewPresets()
+      .then((cases) => setPresets(cases))
       .catch(() => undefined);
     void runPreset('case-3table-diff', []);
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -78,17 +76,11 @@ export function PrereviewWorkspace({ settings, roleView }: PrereviewWorkspacePro
     setSourceMode('preset');
     setActiveCaseId(caseId);
     try {
-      const res = await fetch('/api/prereview', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          caseId,
-          overrides: nextOverrides,
-          modelConfig: toModelConfig(settings),
-        }),
+      const data = await runPrereviewApi({
+        caseId,
+        overrides: nextOverrides,
+        modelConfig: toModelConfig(settings),
       });
-      const data = await res.json();
-      if (!res.ok) throw new Error(data.error || '预审失败');
       setResult(data);
     } catch (e) {
       setError(e instanceof Error ? e.message : '请求失败');
@@ -126,23 +118,12 @@ export function PrereviewWorkspace({ settings, roleView }: PrereviewWorkspacePro
         setUploadedPreviewUrl(null);
       }
 
-      const formData = new FormData();
-      formData.append('file', file);
-      formData.append(
-        'options',
-        JSON.stringify({
-          stampObservation,
-          useLiveModel: Boolean(settings.enabled && (settings.apiKey.trim() || settings.visionApiKey.trim())),
-          modelConfig: toModelConfig(settings),
-        }),
-      );
-
-      const res = await fetch('/api/prereview', {
-        method: 'POST',
-        body: formData,
+      const data = await runPrereviewApi({
+        file,
+        stampObservation,
+        useLiveModel: Boolean(settings.enabled && (settings.apiKey.trim() || settings.visionApiKey.trim())),
+        modelConfig: toModelConfig(settings),
       });
-      const data = await res.json();
-      if (!res.ok) throw new Error(data.error || '文件解析失败');
       setResult(data);
     } catch (e) {
       setError(e instanceof Error ? e.message : '上传预审失败');
@@ -158,18 +139,12 @@ export function PrereviewWorkspace({ settings, roleView }: PrereviewWorkspacePro
     setSourceMode('text');
     setActiveCaseId('');
     try {
-      const res = await fetch('/api/prereview', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          text: customText,
-          overrides: nextOverrides,
-          useLiveModel: Boolean(settings.enabled && settings.apiKey.trim()),
-          modelConfig: toModelConfig(settings),
-        }),
+      const data = await runPrereviewApi({
+        text: customText,
+        overrides: nextOverrides,
+        useLiveModel: Boolean(settings.enabled && settings.apiKey.trim()),
+        modelConfig: toModelConfig(settings),
       });
-      const data = await res.json();
-      if (!res.ok) throw new Error(data.error || '文本解析失败');
       setResult(data);
     } catch (e) {
       setError(e instanceof Error ? e.message : '解析失败');
@@ -189,16 +164,11 @@ export function PrereviewWorkspace({ settings, roleView }: PrereviewWorkspacePro
     } else if (result?.materials) {
       setBusy(true);
       try {
-        const res = await fetch('/api/prereview', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            materials: result.materials,
-            overrides: nextOverrides,
-          }),
+        const data = await runPrereviewApi({
+          materials: result.materials,
+          overrides: nextOverrides,
         });
-        const data = await res.json();
-        if (res.ok) setResult(data);
+        setResult(data);
       } finally {
         setBusy(false);
       }

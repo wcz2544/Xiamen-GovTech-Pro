@@ -1,5 +1,6 @@
 # 鹭政企智办 · Xiamen-GovTech-Pro
 
+> **在线体验地址（GitHub Pages）**：https://wcz2544.github.io/Xiamen-GovTech-Pro/  
 > 面向厦门市及翔安区（同翔高新城 / 火炬翔安产业区）的 **Agentic RAG 惠企与科技补贴智办、多模态申报材料预审与「财税统」交叉勾稽企业级工作台**。
 
 ---

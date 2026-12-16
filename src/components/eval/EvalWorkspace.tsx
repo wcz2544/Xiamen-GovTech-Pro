@@ -11,6 +11,11 @@ import {
   Sparkles,
   XCircle,
 } from 'lucide-react';
+import {
+  exportEvalMarkdownApi,
+  fetchEvalInit,
+  runEvalApi,
+} from '../../lib/client/backend';
 import type { EvalCase } from '../../lib/eval/assertions';
 import type { EvalSnapshot } from '../../lib/eval/runner';
 import type { ClientModelSettings } from '../types';
@@ -51,8 +56,7 @@ export function EvalWorkspace({ settings }: EvalWorkspaceProps) {
     let active = true;
     async function init() {
       try {
-        const res = await fetch('/api/eval');
-        const data = await res.json();
+        const data = await fetchEvalInit();
         if (!active) return;
         setCases(data.dataset?.cases ?? []);
         if (data.latest) {
@@ -75,19 +79,13 @@ export function EvalWorkspace({ settings }: EvalWorkspaceProps) {
     setRunning(true);
     setError(null);
     try {
-      const res = await fetch('/api/eval', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          versions: ['v1', 'v2', 'v3'],
-          split: scope === 'all' ? undefined : scope,
-          useLiveModel: live,
-          useJudge: judge,
-          modelConfig: toModelConfig(settings),
-        }),
+      const data = await runEvalApi({
+        versions: ['v1', 'v2', 'v3'],
+        split: scope === 'all' ? undefined : scope,
+        useLiveModel: live,
+        useJudge: judge,
+        modelConfig: toModelConfig(settings),
       });
-      const data = await res.json();
-      if (!res.ok) throw new Error(data.error || '评测执行失败');
       setSnapshot(data);
     } catch (e) {
       setError(e instanceof Error ? e.message : '评测调度异常');
@@ -97,19 +95,14 @@ export function EvalWorkspace({ settings }: EvalWorkspaceProps) {
   }
 
   async function rerunSingleCase(caseId: string, live: boolean, judge: boolean) {
-    const res = await fetch('/api/eval', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        versions: ['v1', 'v2', 'v3'],
-        id: caseId,
-        useLiveModel: live,
-        useJudge: judge,
-        modelConfig: toModelConfig(settings),
-      }),
+    const singleSnap = await runEvalApi({
+      versions: ['v1', 'v2', 'v3'],
+      id: caseId,
+      useLiveModel: live,
+      useJudge: judge,
+      modelConfig: toModelConfig(settings),
     });
-    const singleSnap: EvalSnapshot = await res.json();
-    if (!res.ok || !snapshot) return;
+    if (!snapshot) return;
     // Merge single-case rerun into current snapshot cleanly for drawer inspection
     setSnapshot((prev) => {
       if (!prev) return singleSnap;
@@ -130,9 +123,7 @@ export function EvalWorkspace({ settings }: EvalWorkspaceProps) {
 
   async function exportMarkdownReport() {
     try {
-      const res = await fetch('/api/eval?format=markdown');
-      if (!res.ok) return;
-      const md = await res.text();
+      const md = await exportEvalMarkdownApi(snapshot);
       const blob = new Blob([md], { type: 'text/markdown;charset=utf-8' });
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');

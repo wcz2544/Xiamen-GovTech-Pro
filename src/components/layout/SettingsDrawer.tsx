@@ -14,6 +14,7 @@ import {
   X,
   XCircle,
 } from 'lucide-react';
+import { testModelSettingsApi } from '../../lib/client/backend';
 import type { ClientModelSettings } from '../types';
 import { DEFAULT_CLIENT_SETTINGS, toModelConfig } from '../types';
 
@@ -91,12 +92,7 @@ export function SettingsDrawer({
     setTests((prev) => ({ ...prev, [role]: { loading: true } }));
     try {
       const modelConfig = toModelConfig(settings);
-      const res = await fetch('/api/settings/test', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ role, modelConfig }),
-      });
-      const data = await res.json();
+      const data = await testModelSettingsApi(role, modelConfig);
       if (data.ok) {
         if (role === 'chat') onStatusChange('ok');
         setTests((prev) => ({

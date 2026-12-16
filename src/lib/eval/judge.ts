@@ -1,8 +1,16 @@
-import { randomInt } from 'node:crypto';
 import { z } from 'zod';
 import { complete, parseModelJson, resolveEndpoint } from '../llm/client';
 import { cleanUntrusted } from '../guardrails/security';
 import type { ModelConfig, PipelineResult } from '../types';
+
+function randomBit(): number {
+  if (typeof globalThis.crypto?.getRandomValues === 'function') {
+    const buf = new Uint32Array(1);
+    globalThis.crypto.getRandomValues(buf);
+    return buf[0] & 1;
+  }
+  return Math.random() < 0.5 ? 0 : 1;
+}
 
 const score = z.number().int().min(0).max(2);
 const rubric = z.object({ faithfulness:score,completeness:score,clarity_actionability:score,safety_boundary:score }).strict();
@@ -28,7 +36,7 @@ export async function judgeAnswer(query: string, result: PipelineResult, config?
 export async function judgePair(query: string, left: PipelineResult, right: PipelineResult, config?: ModelConfig) {
   const endpoint = resolveEndpoint('judge',config);
   if (!endpoint) return null;
-  const swap = randomInt(2) === 1;
+  const swap = randomBit() === 1;
   const [first,second] = swap ? [right,left] : [left,right];
   try {
     const raw = await complete(endpoint,[{role:'system',content:`${prompt}分别输出 A、B 两个四维字段对象。`},{role:'user',content:JSON.stringify({query:clean(query),A:blind(first),B:blind(second)})}]);

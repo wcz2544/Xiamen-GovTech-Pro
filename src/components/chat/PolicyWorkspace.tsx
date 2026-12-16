@@ -14,6 +14,7 @@ import {
   ShieldCheck,
   Sparkles,
 } from 'lucide-react';
+import { runChatStream } from '../../lib/client/backend';
 import type { CalculationInput, Hit, PolicyDiff, Version } from '../../lib/types';
 import type {
   BatchRule,
@@ -139,94 +140,50 @@ export function PolicyWorkspace({
 
     try {
       const modelConfig = toModelConfig(settings);
-      const res = await fetch('/api/chat', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
+      await runChatStream(
+        {
           query: clean,
           version,
-          stream: true,
           calculation,
           modelConfig,
-        }),
-      });
-
-      if (!res.ok || !res.body) {
-        patchAssistant((t) => ({
-          ...t,
-          streaming: false,
-          error: `请求失败（HTTP ${res.status}），请检查输入或服务端日志。`,
-        }));
-        return;
-      }
-
-      const reader = res.body.getReader();
-      const decoder = new TextDecoder('utf-8');
-      let buffer = '';
-
-      const handleSseBlock = (block: string) => {
-        const lines = block.split('\n');
-        let eventType = 'message';
-        const dataLines: string[] = [];
-        for (const line of lines) {
-          if (line.startsWith('event:')) eventType = line.slice(6).trim();
-          else if (line.startsWith('data:')) dataLines.push(line.slice(5).trim());
-        }
-        if (!dataLines.length) return;
-        const payload = JSON.parse(dataLines.join('\n'));
-        if (eventType === 'trace') {
-          patchAssistant((t) => ({ ...t, steps: [...(t.steps ?? []), payload] }));
-        } else if (eventType === 'evidence') {
-          const hits = payload as Hit[];
-          patchAssistant((t) => ({ ...t, hits }));
-          if (hits[0]?.evidence?.anchor_id) {
-            setActiveAnchorId(hits[0].evidence.anchor_id);
+        },
+        (event) => {
+          if (event.type === 'trace') {
+            patchAssistant((t) => ({ ...t, steps: [...(t.steps ?? []), event.data] }));
+          } else if (event.type === 'evidence') {
+            const hits = event.data as Hit[];
+            patchAssistant((t) => ({ ...t, hits }));
+            if (hits[0]?.evidence?.anchor_id) {
+              setActiveAnchorId(hits[0].evidence.anchor_id);
+            }
+          } else if (event.type === 'clarify') {
+            patchAssistant((t) => ({ ...t, slots: event.data }));
+          } else if (event.type === 'card') {
+            patchAssistant((t) => ({ ...t, card: event.data }));
+            const firstCite = event.data?.citations?.[0]?.anchor_id;
+            if (firstCite) setActiveAnchorId(firstCite);
+          } else if (event.type === 'done') {
+            patchAssistant((t) => ({
+              ...t,
+              streaming: false,
+              calculation: event.data.calculation,
+              diff: event.data.diff ?? [],
+              runtimeMode: event.data.runtimeMode,
+              runtimeExplanation: event.data.runtimeExplanation,
+              retrieval: event.data.retrieval,
+              injectionDetected: event.data.injectionDetected,
+              latency: event.data.latency,
+              slots: event.data.slots ?? t.slots,
+            }));
           }
-        } else if (eventType === 'clarify') {
-          patchAssistant((t) => ({ ...t, slots: payload }));
-        } else if (eventType === 'card') {
-          patchAssistant((t) => ({ ...t, card: payload }));
-          const firstCite = payload?.citations?.[0]?.anchor_id;
-          if (firstCite) setActiveAnchorId(firstCite);
-        } else if (eventType === 'done') {
-          patchAssistant((t) => ({
-            ...t,
-            streaming: false,
-            calculation: payload.calculation,
-            diff: payload.diff ?? [],
-            runtimeMode: payload.runtimeMode,
-            runtimeExplanation: payload.runtimeExplanation,
-            retrieval: payload.retrieval,
-            injectionDetected: payload.injectionDetected,
-            latency: payload.latency,
-            slots: payload.slots ?? t.slots,
-          }));
-        } else if (eventType === 'error') {
-          patchAssistant((t) => ({
-            ...t,
-            streaming: false,
-            error: payload.error || '流水线处理异常',
-          }));
-        }
-      };
-
-      while (true) {
-        const { done, value } = await reader.read();
-        if (done) break;
-        buffer += decoder.decode(value, { stream: true });
-        const parts = buffer.split('\n\n');
-        buffer = parts.pop() ?? '';
-        for (const part of parts) {
-          if (part.trim()) handleSseBlock(part);
-        }
-      }
-      if (buffer.trim()) handleSseBlock(buffer);
+        },
+      );
       patchAssistant((t) => ({ ...t, streaming: false }));
-    } catch {
+    } catch (err) {
       patchAssistant((t) => ({
         ...t,
         streaming: false,
-        error: '网络中断或流式解析异常，请稍后重试。',
+        error: err instanceof Error ? err.message : '网络中断或流式解析异常，请稍后重试。',
       }));
     } finally {
       setBusy(false);

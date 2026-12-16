@@ -6,18 +6,21 @@ type Role = 'chat' | 'judge' | 'vision' | 'embedding';
 type Message = { role: 'system' | 'user'; content: string | ({ type: 'text'; text: string } | { type: 'image_url'; image_url: { url: string } })[] };
 export interface Endpoint { baseUrl: string; apiKey: string; model: string; timeoutMs: number }
 
+const readEnv = (key: string): string | undefined =>
+  typeof process !== 'undefined' && process.env ? process.env[key] : undefined;
+
 export function resolveEndpoint(role: Role, config?: ModelConfig): Endpoint | null {
   if (config?.enabled === false) return null;
-  const chatBase = config?.baseUrl || process.env.LLM_BASE_URL || defaultBase;
-  const chatKey = config?.apiKey ?? (config?.baseUrl ? '' : process.env.LLM_API_KEY) ?? '';
-  const chatModel = config?.chatModel || config?.model || process.env.LLM_CHAT_MODEL || 'deepseek-chat';
+  const chatBase = config?.baseUrl || readEnv('LLM_BASE_URL') || defaultBase;
+  const chatKey = config?.apiKey ?? (config?.baseUrl ? '' : readEnv('LLM_API_KEY')) ?? '';
+  const chatModel = config?.chatModel || config?.model || readEnv('LLM_CHAT_MODEL') || 'deepseek-chat';
   if (role === 'chat') return chatKey ? { baseUrl: chatBase, apiKey: chatKey, model: chatModel, timeoutMs: config?.timeoutMs ?? 5000 } : null;
   const settings = config?.[role];
   const prefix = `LLM_${role.toUpperCase()}`;
-  const envBase = process.env[`${prefix}_BASE_URL`];
+  const envBase = readEnv(`${prefix}_BASE_URL`);
   const baseUrl = settings?.baseUrl || envBase || chatBase;
-  const apiKey = settings?.apiKey ?? (settings?.baseUrl ? '' : process.env[`${prefix}_API_KEY`] || (!envBase || envBase === chatBase ? chatKey : ''));
-  const model = settings?.model || (role === 'judge' ? config?.judgeModel : undefined) || process.env[`${prefix}_MODEL`] || (role === 'judge' ? chatModel : '');
+  const apiKey = settings?.apiKey ?? (settings?.baseUrl ? '' : readEnv(`${prefix}_API_KEY`) || (!envBase || envBase === chatBase ? chatKey : ''));
+  const model = settings?.model || (role === 'judge' ? config?.judgeModel : undefined) || readEnv(`${prefix}_MODEL`) || (role === 'judge' ? chatModel : '');
   return apiKey && model ? { baseUrl, apiKey, model, timeoutMs: config?.timeoutMs ?? 5000 } : null;
 }
 
@@ -25,7 +28,7 @@ function target(baseUrl: string, path: string) {
   const url = new URL(baseUrl);
   const defaults = ['api.deepseek.com', 'api.openai.com', 'api.siliconflow.cn', 'dashscope.aliyuncs.com', 'openrouter.ai'];
   const trusted = ['LLM_BASE_URL', 'LLM_JUDGE_BASE_URL', 'LLM_VISION_BASE_URL', 'LLM_EMBEDDING_BASE_URL'].map((key) => {
-    try { return new URL(process.env[key] || '').origin; } catch { return ''; }
+    try { return new URL(readEnv(key) || '').origin; } catch { return ''; }
   });
   if (!['http:','https:'].includes(url.protocol) || url.username || url.password || url.search || url.hash || !((url.protocol === 'https:' && !url.port && defaults.includes(url.hostname)) || trusted.includes(url.origin))) throw new Error('gateway_origin_not_allowed');
   return `${url.href.replace(/\/+$/, '')}/${path}`;

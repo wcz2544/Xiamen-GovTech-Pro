@@ -8,6 +8,7 @@ import { AppSidebar } from '../components/layout/AppSidebar';
 import { SettingsDrawer } from '../components/layout/SettingsDrawer';
 import { TopBar } from '../components/layout/TopBar';
 import { PrereviewWorkspace } from '../components/prereview/PrereviewWorkspace';
+import { fetchPoliciesData } from '../lib/client/backend';
 import {
   DEFAULT_CLIENT_SETTINGS,
   type ClientModelSettings,
@@ -27,8 +28,7 @@ export default function HomePage() {
   const [policyData, setPolicyData] = useState<PoliciesApiResponse | null>(null);
 
   useEffect(() => {
-    fetch('/api/policies')
-      .then((r) => r.json())
+    fetchPoliciesData()
       .then((data: PoliciesApiResponse) => setPolicyData(data))
       .catch(() => undefined);
   }, []);
