@@ -291,6 +291,16 @@ export function PrereviewWorkspace({ settings }: PrereviewWorkspaceProps) {
           {/* File Dropzone */}
           <div
             onClick={() => fileInputRef.current?.click()}
+            onDragOver={(e) => {
+              e.preventDefault();
+              e.stopPropagation();
+            }}
+            onDrop={(e) => {
+              e.preventDefault();
+              e.stopPropagation();
+              const file = e.dataTransfer.files?.[0];
+              if (file) void handleFileUpload(file);
+            }}
             className="flex cursor-pointer items-center justify-between gap-3 rounded-xl border border-dashed border-[#C7C4BA] bg-[#FAF9F6] px-4 py-3.5 transition hover:border-[#0F5C55] hover:bg-[#EEF6F4]/40 lg:col-span-7"
           >
             <div className="flex items-center gap-3">
@@ -380,50 +390,10 @@ export function PrereviewWorkspace({ settings }: PrereviewWorkspaceProps) {
         </div>
       )}
 
-      {/* Pre-Flight Professional Reference View when no material uploaded yet (Zero emptiness, zero toy clutter) */}
+      {/* Pre-Flight Professional Reference View when no material uploaded yet */}
       {!result && !busy && (
-        <div className="space-y-4">
-          {/* 4 Compliance Dimensions */}
-          <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2 xl:grid-cols-4">
-            {[
-              {
-                icon: ClipboardList,
-                title: '7 项要件齐备核验',
-                desc: '自动核查申报表、承诺书、年报 A107012、纳税证明与统计 101-1 / 107-2 是否缺件。',
-              },
-              {
-                icon: Stamp,
-                title: '公章与章型识别',
-                desc: '区分企业公章、财务专用章、缺失与扫描模糊；物理真伪交由人工最终核定。',
-              },
-              {
-                icon: CalendarCheck2,
-                title: '5·31 汇算时点判定',
-                desc: '严格区分电子税务局正式申报日与报表导出打印日，杜绝打印日期导致的误驳。',
-              },
-              {
-                icon: Scale,
-                title: '财税统三表交叉勾稽',
-                desc: '元/万元自动归一化换算，检出差额时提示合法口径调节项，支持授权 HITL 复核。',
-              },
-            ].map((card) => {
-              const Icon = card.icon;
-              return (
-                <div
-                  key={card.title}
-                  className="rounded-2xl border border-[#DFDDD6] bg-white p-4 shadow-card"
-                >
-                  <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-[#EEF6F4] text-[#0F5C55]">
-                    <Icon className="h-4 w-4" />
-                  </div>
-                  <h4 className="mt-2.5 text-[13px] font-semibold text-[#1C1917]">{card.title}</h4>
-                  <p className="mt-1 text-[11.5px] leading-relaxed text-stone-500">{card.desc}</p>
-                </div>
-              );
-            })}
-          </div>
-
-          {/* Standard 7-Document Preparation Guide Table */}
+        <div className="space-y-3.5">
+          {/* Standard 7-Document Preparation Guide Table (Primary focus) */}
           <div className="overflow-hidden rounded-2xl border border-[#DFDDD6] bg-white shadow-card">
             <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#E7E5DF] bg-[#FAF9F6] px-5 py-3.5">
               <div>
@@ -471,6 +441,46 @@ export function PrereviewWorkspace({ settings }: PrereviewWorkspaceProps) {
                 </tbody>
               </table>
             </div>
+          </div>
+
+          {/* Compact Low-Profile 4 Compliance Dimensions Strip (Below Table) */}
+          <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 xl:grid-cols-4">
+            {[
+              {
+                icon: ClipboardList,
+                title: '7 项要件齐备核验',
+                desc: '核查申报表、承诺书、A107012、纳税证明与统计表缺件。',
+              },
+              {
+                icon: Stamp,
+                title: '公章与章型识别',
+                desc: '区分公章、财务章与漏章模糊；物理真伪由人工核定。',
+              },
+              {
+                icon: CalendarCheck2,
+                title: '5·31 汇算时点判定',
+                desc: '区分正式申报日与打印导出日，避免打印日期误驳。',
+              },
+              {
+                icon: Scale,
+                title: '财税统三表交叉勾稽',
+                desc: '元/万元自动归一化，差额提示合法调节项并支持 HITL。',
+              },
+            ].map((card) => {
+              const Icon = card.icon;
+              return (
+                <div
+                  key={card.title}
+                  className="rounded-xl border border-[#E7E5DF] bg-[#FAF9F6]/85 px-3 py-2.5"
+                >
+                  <div className="flex items-center gap-1.5">
+                    <Icon className="h-3.5 w-3.5 shrink-0 text-[#0F5C55]/80" />
+                    <h4 className="text-[11.5px] font-semibold text-stone-700">{card.title}</h4>
+                  </div>
+                  <p className="mt-1 text-[10.5px] leading-snug text-stone-500">{card.desc}</p>
+                </div>
+              );
+            })}
           </div>
         </div>
       )}

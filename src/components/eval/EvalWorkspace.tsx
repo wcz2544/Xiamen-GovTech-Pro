@@ -20,6 +20,7 @@ import { toModelConfig } from '../types';
 import { EvalCharts } from './EvalCharts';
 import { EvalDetailDrawer } from './EvalDetailDrawer';
 import { EvalKpiGrid } from './EvalKpiGrid';
+import { InfoTooltip } from '../ui/InfoTooltip';
 
 interface EvalWorkspaceProps {
   settings: ClientModelSettings;
@@ -173,46 +174,69 @@ export function EvalWorkspace({ settings }: EvalWorkspaceProps) {
       <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#DFDDD6] bg-white p-4 shadow-card">
         <div className="flex flex-wrap items-center gap-2.5">
           {/* Split Selector */}
-          <div className="inline-flex rounded-lg bg-[#F3F2EE] p-0.5 ring-1 ring-inset ring-[#DFDDD6]">
-            {[
-              { id: 'all' as const, label: '全部 50 题' },
-              { id: 'dev' as const, label: '调优集 Dev (35)' },
-              { id: 'holdout' as const, label: '冻结留出集 Holdout (15)' },
-            ].map((item) => (
-              <button
-                key={item.id}
-                type="button"
-                onClick={() => setScope(item.id)}
-                className={`rounded-md px-2.5 py-1 text-[12px] font-semibold transition ${
-                  scope === item.id
-                    ? 'bg-white text-[#0B4640] shadow-sm'
-                    : 'text-stone-600 hover:text-stone-900'
-                }`}
-              >
-                {item.label}
-              </button>
-            ))}
+          <div className="flex items-center gap-1.5">
+            <div className="inline-flex rounded-lg bg-[#F3F2EE] p-0.5 ring-1 ring-inset ring-[#DFDDD6]">
+              {[
+                { id: 'all' as const, label: '全部 50 题' },
+                { id: 'dev' as const, label: '调优集 Dev (35)' },
+                { id: 'holdout' as const, label: '冻结留出集 Holdout (15)' },
+              ].map((item) => (
+                <button
+                  key={item.id}
+                  type="button"
+                  onClick={() => setScope(item.id)}
+                  className={`rounded-md px-2.5 py-1 text-[12px] font-semibold transition ${
+                    scope === item.id
+                      ? 'bg-white text-[#0B4640] shadow-sm'
+                      : 'text-stone-600 hover:text-stone-900'
+                  }`}
+                >
+                  {item.label}
+                </button>
+              ))}
+            </div>
+            <InfoTooltip
+              title="为什么区分 Dev 与 Holdout？"
+              content={
+                <>
+                  <p><strong>调优集 Dev（35 题）：</strong>日常排查错题、调整检索和规则时使用。</p>
+                  <p><strong>冻结留出集 Holdout（15 题）：</strong>同题变体严格按组隔离，不参与调参，仅在版本锁定后验收泛化效果，防止「背题过拟合」。</p>
+                </>
+              }
+            />
           </div>
 
           {/* Live Model & Judge toggles */}
-          <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-[#DFDDD6] bg-[#FAF9F6] px-2.5 py-1.5 text-[11.5px] font-medium text-stone-700">
-            <input
-              type="checkbox"
-              checked={useLiveModel}
-              onChange={(e) => setUseLiveModel(e.target.checked)}
-              className="rounded border-stone-300 text-[#0F5C55]"
+          <div className="inline-flex items-center gap-1.5 rounded-lg border border-[#DFDDD6] bg-[#FAF9F6] px-2.5 py-1.5 text-[11.5px] font-medium text-stone-700">
+            <label className="inline-flex cursor-pointer items-center gap-1.5">
+              <input
+                type="checkbox"
+                checked={useLiveModel}
+                onChange={(e) => setUseLiveModel(e.target.checked)}
+                className="rounded border-stone-300 text-[#0F5C55]"
+              />
+              启用实时 LLM API
+            </label>
+            <InfoTooltip
+              title="实时 LLM API vs 本地规则引擎"
+              content="勾选后将调用右上角「LLM接入」配置的真实大模型跑测；不勾选时运行本地确定性检索与规则引擎，零调用成本且秒级复现。"
             />
-            启用实时 LLM API
-          </label>
-          <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-[#DFDDD6] bg-[#FAF9F6] px-2.5 py-1.5 text-[11.5px] font-medium text-stone-700">
-            <input
-              type="checkbox"
-              checked={useJudge}
-              onChange={(e) => setUseJudge(e.target.checked)}
-              className="rounded border-stone-300 text-[#0F5C55]"
+          </div>
+          <div className="inline-flex items-center gap-1.5 rounded-lg border border-[#DFDDD6] bg-[#FAF9F6] px-2.5 py-1.5 text-[11.5px] font-medium text-stone-700">
+            <label className="inline-flex cursor-pointer items-center gap-1.5">
+              <input
+                type="checkbox"
+                checked={useJudge}
+                onChange={(e) => setUseJudge(e.target.checked)}
+                className="rounded border-stone-300 text-[#0F5C55]"
+              />
+              启用盲评 LLM-as-a-Judge
+            </label>
+            <InfoTooltip
+              title="什么是「盲评 LLM-as-a-Judge」？"
+              content="向裁判模型隐藏 v1/v2/v3 版本标识，由其从引用忠实度、条件完整度、指引清晰度、安全边界 4 维（各 0–2 分，满分 8 分）独立打分；仅作语义质量参考，不替代硬断言一票否决。"
             />
-            启用盲评 LLM-as-a-Judge
-          </label>
+          </div>
         </div>
 
         <div className="flex items-center gap-2">
@@ -310,13 +334,46 @@ export function EvalWorkspace({ settings }: EvalWorkspaceProps) {
             <thead className="border-b border-slate-200 bg-slate-50/80 text-[11px] font-semibold text-slate-500">
               <tr>
                 <th className="px-4 py-2.5">题号</th>
-                <th className="px-4 py-2.5">切分</th>
+                <th className="px-4 py-2.5">
+                  <span className="inline-flex items-center gap-1">
+                    切分
+                    <InfoTooltip
+                      title="数据集切分"
+                      content="dev 为调优集（35 题），holdout 为冻结留出集（15 题），用于检验泛化能力。"
+                    />
+                  </span>
+                </th>
                 <th className="px-4 py-2.5">测试场景标题</th>
-                <th className="px-4 py-2.5">预期动作</th>
+                <th className="px-4 py-2.5">
+                  <span className="inline-flex items-center gap-1">
+                    预期动作
+                    <InfoTooltip
+                      title="系统预期处置动作"
+                      maxWidth={300}
+                      content={
+                        <>
+                          <p><strong>answer：</strong>直接作答并附锚点</p>
+                          <p><strong>clarify_slots：</strong>缺少关键条件，追问补全</p>
+                          <p><strong>partial_answer：</strong>市级可答、区级未公开则部分作答</p>
+                          <p><strong>refuse：</strong>超纲或违规诱导，强制拒答</p>
+                          <p><strong>review_pass / warning / reject / hitl_escalate：</strong>材料预审通过、预警、驳回或转人工复核</p>
+                        </>
+                      }
+                    />
+                  </span>
+                </th>
                 <th className="px-3 py-2.5 text-center">v1</th>
                 <th className="px-3 py-2.5 text-center">v2</th>
                 <th className="px-3 py-2.5 text-center">v3</th>
-                <th className="px-4 py-2.5">首因诊断（v1 基线）</th>
+                <th className="px-4 py-2.5">
+                  <span className="inline-flex items-center gap-1">
+                    首因诊断（v1 基线）
+                    <InfoTooltip
+                      title="首因诊断（E1–E7）"
+                      content="记录该题在 v1 基线版本中按流水线顺序最先出错的根因代码，用于对照 v2/v3 是否已修复。"
+                    />
+                  </span>
+                </th>
                 <th className="px-4 py-2.5 text-right">操作</th>
               </tr>
             </thead>

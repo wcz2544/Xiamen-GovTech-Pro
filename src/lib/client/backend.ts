@@ -42,6 +42,15 @@ function parseTextMaterialsClient(text: string): {
     const dateMatch = raw.match(/(\d{4}-\d{2}-\d{2})/);
     const missingSeal = /漏盖|缺章|未盖公章|公章缺失/.test(raw);
     const financeSeal = /财务专用章/.test(raw);
+    const hasOfficialSeal = !missingSeal && !financeSeal && /企业公章|公司公章/.test(raw);
+    const prevYearMatch = raw.match(/上年(?:度)?研发(?:费用)?[:：\s]*(\d+(?:\.\d+)?)\s*万元/);
+    const defaultStampStatus = missingSeal
+      ? 'missing_seal'
+      : financeSeal
+        ? 'finance_seal_only'
+        : hasOfficialSeal
+          ? 'official_company_seal_matched'
+          : 'unknown';
     const toNum = (m: RegExpMatchArray | null) =>
       m ? Number(m[1].replace(/,/g, '')) : undefined;
     const toUnit = (m: RegExpMatchArray | null): '元' | '万元' =>
@@ -55,12 +64,13 @@ function parseTextMaterialsClient(text: string): {
       docs: {
         application_form: {
           present: true,
-          stamp_status: missingSeal ? 'missing_seal' : financeSeal ? 'finance_seal_only' : 'unknown',
+          stamp_status: defaultStampStatus,
           stamp_entity: entity,
         },
         commitment_letter: {
           present: !/缺失承诺书/.test(raw),
-          stamp_status: missingSeal ? 'missing_seal' : financeSeal ? 'finance_seal_only' : 'unknown',
+          stamp_status: defaultStampStatus,
+          stamp_entity: hasOfficialSeal ? entity : undefined,
         },
         tax_return_a107012: {
           present: Boolean(taxMatch || dateMatch),
@@ -69,12 +79,13 @@ function parseTextMaterialsClient(text: string): {
           filing_date: dateMatch?.[1] ?? null,
           rd_amount_raw: toNum(taxMatch) ?? null,
           unit: toUnit(taxMatch),
+          prev_year_rd_wan: prevYearMatch ? Number(prevYearMatch[1]) : undefined,
         },
-        tax_certificate: { present: !/缺.*纳税证明/.test(raw), stamp_status: 'unknown' },
-        stat_101_1: { present: !/缺.*101-1/.test(raw), stamp_status: 'unknown' },
+        tax_certificate: { present: !/缺.*纳税证明/.test(raw), stamp_status: defaultStampStatus },
+        stat_101_1: { present: !/缺.*101-1/.test(raw), stamp_status: defaultStampStatus },
         stat_107_2: {
           present: Boolean(statMatch) && !/缺.*107-2/.test(raw),
-          stamp_status: 'unknown',
+          stamp_status: defaultStampStatus,
           rd_amount_raw: toNum(statMatch) ?? null,
           unit: toUnit(statMatch),
         },

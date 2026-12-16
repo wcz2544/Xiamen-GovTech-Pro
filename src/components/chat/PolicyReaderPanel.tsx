@@ -81,7 +81,7 @@ export function PolicyReaderPanel({
   return (
     <section className="flex h-full flex-col overflow-hidden rounded-2xl border border-[#DFDDD6] bg-white shadow-card">
       {/* Top Tabs */}
-      <div className="flex items-center justify-between gap-2 border-b border-[#E7E5DF] bg-[#FAF9F6] px-3.5 py-2">
+      <div className="flex flex-wrap items-center justify-between gap-1.5 border-b border-[#E7E5DF] bg-[#FAF9F6] px-2.5 py-2">
         <div className="flex min-w-0 items-center gap-0.5 rounded-lg bg-[#EFECE6] p-0.5 ring-1 ring-inset ring-[#DFDDD6]">
           {[
             { id: 'reader' as const, label: '红头原文', icon: BookOpenText },
@@ -95,13 +95,13 @@ export function PolicyReaderPanel({
                 key={item.id}
                 type="button"
                 onClick={() => setTab(item.id)}
-                className={`inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-md px-2.5 py-1 text-[11.5px] font-medium transition ${
+                className={`inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-md px-2 py-1 text-[11px] font-medium transition ${
                   active
                     ? 'bg-white text-[#0B4640] shadow-sm'
                     : 'text-stone-600 hover:text-stone-900'
                 }`}
               >
-                <Icon className="h-3.5 w-3.5 shrink-0" />
+                <Icon className="h-3 w-3 shrink-0" />
                 {item.label}
               </button>
             );
@@ -112,13 +112,13 @@ export function PolicyReaderPanel({
           <button
             type="button"
             onClick={() => setShowDiffDrawer((v) => !v)}
-            className={`inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-lg px-2 py-1 text-[11px] font-semibold transition ${
+            className={`inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-lg px-2 py-1 text-[10.5px] font-semibold transition ${
               showDiffDrawer
                 ? 'bg-amber-100 text-amber-900 ring-1 ring-amber-300'
                 : 'bg-amber-50 text-amber-800 ring-1 ring-amber-200/80 hover:bg-amber-100'
             }`}
           >
-            <GitCompareArrows className="h-3.5 w-3.5 shrink-0" />
+            <GitCompareArrows className="h-3 w-3 shrink-0" />
             Diff ({relevantDiffs.length})
           </button>
         )}

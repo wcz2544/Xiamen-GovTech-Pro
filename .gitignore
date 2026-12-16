@@ -16,6 +16,12 @@
 # Internal agent coordination context
 .agent-context/
 
+# Local test materials & presentation-only deliverables (kept locally, not pushed)
+验证材料/
+docs/DEMO_SCRIPT.md
+docs/*.pptx
+docs/live_eval_raw.md
+
 # OS & Logs
 .DS_Store
 Thumbs.db

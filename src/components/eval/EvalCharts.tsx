@@ -13,6 +13,7 @@ import {
 } from 'recharts';
 import { ArrowDownRight, ArrowUpRight, GitMerge } from 'lucide-react';
 import type { EvalSnapshot } from '../../lib/eval/runner';
+import { InfoTooltip } from '../ui/InfoTooltip';
 
 interface EvalChartsProps {
   snapshot: EvalSnapshot;
@@ -78,14 +79,32 @@ export function EvalCharts({ snapshot, scope }: EvalChartsProps) {
     <div className="grid grid-cols-1 gap-4 xl:grid-cols-12">
       {/* Left: Multi-Dimension Version Comparison Bar Chart */}
       <div className="rounded-2xl border border-[#DFDDD6] bg-white p-5 shadow-card xl:col-span-7">
-        <div className="mb-4 flex items-center justify-between">
-          <div>
+        <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
+          <div className="flex items-center gap-1.5">
             <h3 className="text-[14px] font-semibold text-slate-900">
               v1 → v2 → v3 多维度核心指标跃升对比（%）
             </h3>
-            <p className="text-[11px] text-slate-500">
-              共享同一政策快照（{snapshot.policySnapshot}），显式隔离切片、混合检索与规则/Critic 收益
-            </p>
+            <InfoTooltip
+              title="三代策略版本与图表维度说明"
+              maxWidth={340}
+              content={
+                <>
+                  <p><strong>• v1 基线：</strong>按固定字数粗切片 + 简单关键词检索，无计算器与护栏，容易切碎表格或漏查条文。</p>
+                  <p><strong>• v2 混检：</strong>改用条款/表格三层父子索引 + BM25 与语义 RRF 融合，并过滤废止旧文。</p>
+                  <p><strong>• v3 Agentic：</strong>新增意图路由、缺参反问、确定性补贴测算器、财税统勾稽与防注入/Critic 复核。</p>
+                  <p className="pt-1 text-stone-400">横轴 5 项分别对应：50 题总通过率、35 题调优集（dev）、15 题冻结留出集（holdout）、申报材料异常检出率与引用锚点门禁合规率。</p>
+                </>
+              }
+            />
+          </div>
+          <div className="flex items-center gap-2 text-[11px] text-stone-500">
+            <span className="inline-flex items-center gap-1">
+              v1/v2/v3 架构差异
+              <InfoTooltip
+                title="如何看懂这组对比柱状图？"
+                content="同一份政策语料与 50 道基准题下，柱子越高代表该版本表现越好。通过对比 v1→v2 可看出「检索与切片优化」的收益；对比 v2→v3 可看出「规则测算、预审引擎与安全护栏」的净收益。"
+              />
+            </span>
           </div>
         </div>
         <div className="h-[260px] w-full">
@@ -115,10 +134,28 @@ export function EvalCharts({ snapshot, scope }: EvalChartsProps) {
       {/* Right: Badcase Root Cause Distribution & Same-Case Migration */}
       <div className="flex flex-col justify-between gap-4 rounded-2xl border border-[#DFDDD6] bg-white p-5 shadow-card xl:col-span-5">
         <div>
-          <h3 className="text-[14px] font-semibold text-slate-900">
-            Badcase 首次失败归因分布（E1–E7 题数）
-          </h3>
-          <p className="text-[11px] text-slate-500">
+          <div className="flex items-center gap-1.5">
+            <h3 className="text-[14px] font-semibold text-slate-900">
+              Badcase 首次失败归因分布（E1–E7 题数）
+            </h3>
+            <InfoTooltip
+              title="Badcase 与 E1–E7 归因代码说明"
+              maxWidth={340}
+              content={
+                <>
+                  <p><strong>Badcase</strong> 指未通过硬断言的错题。系统按上游到下游自动定位最先出错的环节（柱子越短越好，0 表示清零）：</p>
+                  <p><strong>E1 切片截断：</strong>表格或长条款被切碎丢失条件</p>
+                  <p><strong>E2 召回漏检：</strong>检索未命中目标政策条文</p>
+                  <p><strong>E3 时效冲突：</strong>把已废止旧文当成现行政策</p>
+                  <p><strong>E4 规则测算：</strong>金额公式、边界值或勾稽出错</p>
+                  <p><strong>E5 视觉抽取：</strong>材料字段、日期或印章读取有误</p>
+                  <p><strong>E6 生成引用：</strong>编造数字或未绑定有效段落锚点</p>
+                  <p><strong>E7 护栏拒答：</strong>应拒未拒、正常题误拒或注入失守</p>
+                </>
+              }
+            />
+          </div>
+          <p className="mt-0.5 text-[11px] text-slate-500">
             按上游到下游确定性诊断，精准区分切片、召回、规则与生成责任
           </p>
           <div className="mt-3 h-[178px] w-full">
@@ -159,7 +196,11 @@ export function EvalCharts({ snapshot, scope }: EvalChartsProps) {
           <div className="space-y-2 border-t border-slate-100 pt-3">
             <div className="flex items-center gap-1.5 text-[11px] font-semibold text-stone-700">
               <GitMerge className="h-3.5 w-3.5 text-[#0F5C55]" />
-              同题跃迁与回归透明追踪（绝不隐瞒退步）
+              <span>同题跃迁与回归透明追踪</span>
+              <InfoTooltip
+                title="什么是「错→对」与「对→错」回归？"
+                content="逐题核对版本升级前后的变化：「错→对」是新版本净修复的题目数；「对→错」是旧版本原本答对、升级后反而答错的回归题，透明列示具体题号以防修东漏西。"
+              />
             </div>
             <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
               {scopeMigrations.map((m) => (

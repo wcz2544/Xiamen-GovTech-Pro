@@ -63,7 +63,7 @@
 
 ---
 
-## 4. 四大典型真实 Badcase 深度复盘（面试高分拆解）
+## 4. 四大典型真实 Badcase 深度复盘
 
 ### Badcase 1：Node.js v24 `AbortSignal.timeout()` 浮点毫秒静默降级（工程级真坑）
 * **现象**：单测（Mock `fetch`）全部通过，但首次接入真实 DeepSeek 时，`v3` Critic 节点在 `0.38ms` 内直接失败降级（根本没发出 HTTP 请求）。
