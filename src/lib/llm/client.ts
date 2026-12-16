@@ -32,15 +32,27 @@ function target(baseUrl: string, path: string) {
 }
 
 async function request(endpoint: Endpoint, path: string, body: object, timeoutMs = endpoint.timeoutMs): Promise<unknown> {
-  try {
-    const response = await fetch(target(endpoint.baseUrl, path), {
-      method: 'POST', redirect: 'error', cache: 'no-store', signal: AbortSignal.timeout(Math.max(1, timeoutMs)),
-      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${endpoint.apiKey}` },
-      body: JSON.stringify({ model: endpoint.model, ...body })
-    });
-    if (!response.ok) throw new Error('gateway_error');
-    return await response.json();
-  } catch { throw new Error('model_gateway_unavailable'); }
+  const endpointUrl = target(endpoint.baseUrl, path);
+  const retries = [600, 1600];
+  for (let attempt = 0; attempt <= retries.length; attempt++) {
+    try {
+      const response = await fetch(endpointUrl, {
+        method: 'POST', redirect: 'error', cache: 'no-store', signal: AbortSignal.timeout(Math.max(1, Math.floor(timeoutMs))),
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${endpoint.apiKey}` },
+        body: JSON.stringify({ model: endpoint.model, ...body })
+      });
+      if ((response.status === 429 || response.status >= 500) && attempt < retries.length) {
+        await new Promise((r) => setTimeout(r, retries[attempt]));
+        continue;
+      }
+      if (!response.ok) throw new Error('gateway_error');
+      return await response.json();
+    } catch {
+      if (attempt === retries.length) throw new Error('model_gateway_unavailable');
+      throw new Error('model_gateway_unavailable');
+    }
+  }
+  throw new Error('model_gateway_unavailable');
 }
 
 const completion = z.object({ choices: z.array(z.object({ message: z.object({ content: z.string() }) })).min(1) });

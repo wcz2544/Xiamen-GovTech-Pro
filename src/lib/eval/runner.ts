@@ -49,11 +49,17 @@ export async function runEvaluation(options: EvalOptions = {}) {
   const runs: { version:Version; rows:Row[]; metrics:Record<'all'|'dev'|'holdout',ReturnType<typeof summarize>> }[] = [];
   for (const version of versions.filter((version) => !options.versions || options.versions.includes(version))) {
     const rows: Row[] = [];
-    for (const row of cases) {
+    const evalOne = async (row: EvalCase): Promise<Row> => {
       const output = await runPolicyPipeline({ query:row.query,materials:row.material_payload },version,{ ...options.modelConfig,enabled:options.useLiveModel === true && options.modelConfig?.enabled !== false },{ profile:'benchmark' });
       const assertions = assertResult(row,output);
       const judge = options.useJudge ? await judgeAnswer(row.query,output,options.modelConfig) : null;
-      rows.push({ id:row.id,split:row.split,category:row.category,expected:row.assertions.expected_action,output,assertions,judge });
+      return { id:row.id,split:row.split,category:row.category,expected:row.assertions.expected_action,output,assertions,judge };
+    };
+    const batchSize = options.useLiveModel || options.useJudge ? 2 : 1;
+    for (let i = 0; i < cases.length; i += batchSize) {
+      const chunk = cases.slice(i, i + batchSize);
+      rows.push(...(batchSize > 1 ? await Promise.all(chunk.map(evalOne)) : [await evalOne(chunk[0])]));
+      if (batchSize > 1 && i + batchSize < cases.length) await new Promise((r) => setTimeout(r, 200));
     }
     runs.push({ version,rows,metrics:{ all:summarize(rows),dev:summarize(rows.filter((row) => row.split === 'dev')),holdout:summarize(rows.filter((row) => row.split === 'holdout')) } });
   }
