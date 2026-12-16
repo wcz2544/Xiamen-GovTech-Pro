@@ -110,18 +110,15 @@ export function SlotFillCard({
   return (
     <form
       onSubmit={handleSubmit}
-      className="my-3 overflow-hidden rounded-xl border border-blue-200/90 bg-gradient-to-b from-[#F8FBFF] to-white shadow-sm"
+      className="my-3 overflow-hidden rounded-xl border border-[#0F5C55]/30 bg-gradient-to-b from-[#EEF6F4]/60 to-white shadow-sm"
     >
-      <div className="flex items-center justify-between border-b border-blue-100 px-4 py-2.5">
+      <div className="flex items-center justify-between border-b border-[#DFDDD6] px-4 py-2.5">
         <div className="flex items-center gap-2">
-          <ClipboardList className="h-4 w-4 text-[#1D4ED8]" />
-          <span className="text-[12px] font-semibold text-slate-900">
+          <ClipboardList className="h-4 w-4 text-[#0F5C55]" />
+          <span className="text-[12px] font-semibold text-[#1C1917]">
             请补充企业关键画像参数（避免盲猜金额）
           </span>
         </div>
-        <span className="rounded bg-blue-50 px-1.5 py-0.5 text-[10px] font-semibold text-blue-700">
-          Generative UI
-        </span>
       </div>
 
       <div className="grid grid-cols-1 gap-3 p-4 sm:grid-cols-2">
@@ -195,7 +192,7 @@ export function SlotFillCard({
         <button
           type="submit"
           disabled={disabled}
-          className="inline-flex items-center gap-1.5 rounded-lg bg-[#1D4ED8] px-3.5 py-1.5 text-[12px] font-semibold text-white shadow-sm transition hover:bg-[#1E3A8A] disabled:opacity-60"
+          className="inline-flex items-center gap-1.5 rounded-lg bg-[#0F5C55] px-3.5 py-1.5 text-[12px] font-semibold text-white shadow-sm transition hover:bg-[#0B4640] disabled:opacity-60"
         >
           提交企业参数 · 立即精准测算
           <ArrowRight className="h-3.5 w-3.5" />

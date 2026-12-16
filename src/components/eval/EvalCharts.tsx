@@ -77,7 +77,7 @@ export function EvalCharts({ snapshot, scope }: EvalChartsProps) {
   return (
     <div className="grid grid-cols-1 gap-4 xl:grid-cols-12">
       {/* Left: Multi-Dimension Version Comparison Bar Chart */}
-      <div className="rounded-2xl border border-slate-200/90 bg-white p-5 shadow-card xl:col-span-7">
+      <div className="rounded-2xl border border-[#DFDDD6] bg-white p-5 shadow-card xl:col-span-7">
         <div className="mb-4 flex items-center justify-between">
           <div>
             <h3 className="text-[14px] font-semibold text-slate-900">
@@ -104,16 +104,16 @@ export function EvalCharts({ snapshot, scope }: EvalChartsProps) {
                 }}
               />
               <Legend wrapperStyle={{ fontSize: '12px', paddingTop: '8px' }} />
-              <Bar dataKey="v1" name="v1 基线" fill="#94A3B8" radius={[5, 5, 0, 0]} maxBarSize={24} isAnimationActive={false} />
-              <Bar dataKey="v2" name="v2 混检" fill="#0284C7" radius={[5, 5, 0, 0]} maxBarSize={24} isAnimationActive={false} />
-              <Bar dataKey="v3" name="v3 Agentic" fill="#1D4ED8" radius={[5, 5, 0, 0]} maxBarSize={24} isAnimationActive={false} />
+              <Bar dataKey="v1" name="v1 基线" fill="#A8A29E" radius={[5, 5, 0, 0]} maxBarSize={24} isAnimationActive={false} />
+              <Bar dataKey="v2" name="v2 混检" fill="#1F4E5F" radius={[5, 5, 0, 0]} maxBarSize={24} isAnimationActive={false} />
+              <Bar dataKey="v3" name="v3 Agentic" fill="#0F5C55" radius={[5, 5, 0, 0]} maxBarSize={24} isAnimationActive={false} />
             </BarChart>
           </ResponsiveContainer>
         </div>
       </div>
 
       {/* Right: Badcase Root Cause Distribution & Same-Case Migration */}
-      <div className="flex flex-col justify-between gap-4 rounded-2xl border border-slate-200/90 bg-white p-5 shadow-card xl:col-span-5">
+      <div className="flex flex-col justify-between gap-4 rounded-2xl border border-[#DFDDD6] bg-white p-5 shadow-card xl:col-span-5">
         <div>
           <h3 className="text-[14px] font-semibold text-slate-900">
             Badcase 首次失败归因分布（E1–E7 题数）
@@ -146,9 +146,9 @@ export function EvalCharts({ snapshot, scope }: EvalChartsProps) {
                     fontSize: '12px',
                   }}
                 />
-                <Bar dataKey="v1" name="v1 失败数" fill="#94A3B8" radius={[0, 4, 4, 0]} barSize={7} isAnimationActive={false} />
-                <Bar dataKey="v2" name="v2 失败数" fill="#F59E0B" radius={[0, 4, 4, 0]} barSize={7} isAnimationActive={false} />
-                <Bar dataKey="v3" name="v3 失败数" fill="#E11D48" radius={[0, 4, 4, 0]} barSize={7} isAnimationActive={false} />
+                <Bar dataKey="v1" name="v1 失败数" fill="#A8A29E" radius={[0, 4, 4, 0]} barSize={7} isAnimationActive={false} />
+                <Bar dataKey="v2" name="v2 失败数" fill="#B45309" radius={[0, 4, 4, 0]} barSize={7} isAnimationActive={false} />
+                <Bar dataKey="v3" name="v3 失败数" fill="#B91C1C" radius={[0, 4, 4, 0]} barSize={7} isAnimationActive={false} />
               </BarChart>
             </ResponsiveContainer>
           </div>
@@ -157,8 +157,8 @@ export function EvalCharts({ snapshot, scope }: EvalChartsProps) {
         {/* Same-Question Migration Strip */}
         {scopeMigrations.length > 0 && (
           <div className="space-y-2 border-t border-slate-100 pt-3">
-            <div className="flex items-center gap-1.5 text-[11px] font-semibold text-slate-700">
-              <GitMerge className="h-3.5 w-3.5 text-[#1D4ED8]" />
+            <div className="flex items-center gap-1.5 text-[11px] font-semibold text-stone-700">
+              <GitMerge className="h-3.5 w-3.5 text-[#0F5C55]" />
               同题跃迁与回归透明追踪（绝不隐瞒退步）
             </div>
             <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">

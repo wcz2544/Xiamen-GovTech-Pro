@@ -159,13 +159,13 @@ export function SettingsDrawer({
         {/* Body */}
         <div className="flex-1 space-y-5 overflow-y-auto px-6 py-5">
           {/* Security Banner */}
-          <div className="rounded-xl border border-blue-200/80 bg-blue-50/60 p-3.5 text-[12px] leading-relaxed text-blue-950">
-            <div className="flex items-center gap-1.5 font-semibold text-blue-900">
-              <Lock className="h-3.5 w-3.5 text-blue-700" />
+          <div className="rounded-xl border border-[#0F5C55]/25 bg-[#EEF6F4]/70 p-3.5 text-[12px] leading-relaxed text-[#0B4640]">
+            <div className="flex items-center gap-1.5 font-semibold text-[#0B4640]">
+              <Lock className="h-3.5 w-3.5 text-[#0F5C55]" />
               <span>零泄漏安全边界说明</span>
             </div>
-            <p className="mt-1 text-blue-800/90">
-              服务端优先读取 <code className="rounded bg-white/80 px-1 py-0.5 font-mono text-[11px]">.env.local</code>；
+            <p className="mt-1 text-stone-700">
+              服务端优先读取 <code className="rounded bg-white px-1 py-0.5 font-mono text-[11px]">.env.local</code>；
               此处填入的 Key 仅驻留当前浏览器内存并通过请求头转发，不写入代码仓库或日志。白名单域名默认支持
               DeepSeek、通义千问、硅基流动、OpenAI、OpenRouter。
             </p>
@@ -187,7 +187,7 @@ export function SettingsDrawer({
                 if (!nextEnabled) onStatusChange('offline');
               }}
               className={`relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full transition-colors ${
-                settings.enabled ? 'bg-[#1D4ED8]' : 'bg-slate-300'
+                settings.enabled ? 'bg-[#0F5C55]' : 'bg-stone-300'
               }`}
             >
               <span
@@ -273,7 +273,7 @@ export function SettingsDrawer({
                   type="button"
                   onClick={() => runTest('chat')}
                   disabled={tests.chat.loading}
-                  className="inline-flex items-center gap-1.5 rounded-lg bg-[#1D4ED8] px-3 py-1.5 text-[12px] font-medium text-white shadow-sm transition hover:bg-[#1E3A8A] disabled:opacity-60"
+                  className="inline-flex items-center gap-1.5 rounded-lg bg-[#0F5C55] px-3 py-1.5 text-[12px] font-medium text-white shadow-sm transition hover:bg-[#0B4640] disabled:opacity-60"
                 >
                   {tests.chat.loading ? (
                     <Loader2 className="h-3.5 w-3.5 animate-spin" />

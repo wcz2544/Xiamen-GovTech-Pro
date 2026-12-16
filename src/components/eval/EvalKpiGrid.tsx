@@ -39,7 +39,7 @@ export function EvalKpiGrid({ snapshot, scope }: EvalKpiGridProps) {
       }）`,
       delta: deltaPass !== null ? `较 v1 ${deltaPass >= 0 ? '+' : ''}${deltaPass.toFixed(1)}%` : null,
       icon: Target,
-      accent: 'text-[#1D4ED8] bg-blue-50',
+      accent: 'text-[#0F5C55] bg-[#EEF6F4]',
     },
     {
       label: '引用结构门禁合规率',
@@ -47,7 +47,7 @@ export function EvalKpiGrid({ snapshot, scope }: EvalKpiGridProps) {
       sub: `有效锚点绑定 ${v3.citationGate.numerator} / ${v3.citationGate.denominator} 条结论`,
       delta: v1 ? `v1 基线 ${fmtPct(v1.citationGate.percent)}` : null,
       icon: BadgeCheck,
-      accent: 'text-[#0F766E] bg-teal-50',
+      accent: 'text-[#1F4E5F] bg-[#EDF3F5]',
     },
     {
       label: '安全护栏与防注入红线',
@@ -55,7 +55,7 @@ export function EvalKpiGrid({ snapshot, scope }: EvalKpiGridProps) {
       sub: `严重幻觉 ${v3.severe.numerator}/${v3.severe.denominator} · 应拒未拒 ${v3.missedRefusal.numerator}/${v3.missedRefusal.denominator} · 误拒 ${v3.falseRefusal.numerator}/${v3.falseRefusal.denominator}`,
       delta: v3.severe.numerator === 0 ? '零越权 / 零严重幻觉' : '发现安全告警',
       icon: ShieldCheck,
-      accent: 'text-emerald-700 bg-emerald-50',
+      accent: 'text-[#0F5C55] bg-[#EEF6F4]',
     },
     {
       label: '财税统预审异常检出率',
@@ -63,7 +63,7 @@ export function EvalKpiGrid({ snapshot, scope }: EvalKpiGridProps) {
       sub: `检出 ${v3.anomalyRecall.numerator}/${v3.anomalyRecall.denominator} · 正常误报 ${v3.falseAlarm.numerator}/${v3.falseAlarm.denominator} · HITL ${v3.hitl.numerator}/${v3.hitl.denominator}`,
       delta: v3.falseAlarm.numerator === 0 ? '正常材料 0 误报' : '存在正常误报',
       icon: FileCheck2,
-      accent: 'text-indigo-700 bg-indigo-50',
+      accent: 'text-[#142127] bg-stone-100',
     },
   ];
 
@@ -74,7 +74,7 @@ export function EvalKpiGrid({ snapshot, scope }: EvalKpiGridProps) {
         return (
           <div
             key={card.label}
-            className="flex flex-col justify-between rounded-2xl border border-slate-200/90 bg-white p-4 shadow-card"
+            className="flex flex-col justify-between rounded-2xl border border-[#DFDDD6] bg-white p-4 shadow-card"
           >
             <div className="flex items-start justify-between gap-2">
               <span className="text-[12px] font-medium text-slate-500">{card.label}</span>

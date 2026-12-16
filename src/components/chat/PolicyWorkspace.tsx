@@ -226,21 +226,21 @@ export function PolicyWorkspace({
   return (
     <div className="grid h-full min-h-0 grid-cols-1 gap-4 lg:grid-cols-12">
       {/* Left Pane: Clean Dialogue Workspace */}
-      <div className="flex min-h-0 flex-col overflow-hidden rounded-2xl border border-slate-200/90 bg-white shadow-card lg:col-span-7">
+      <div className="flex min-h-0 flex-col overflow-hidden rounded-2xl border border-[#DFDDD6] bg-white shadow-card lg:col-span-7">
         {/* Consultation Header Bar */}
-        <div className="flex items-center justify-between border-b border-slate-200/80 bg-[#FAFBFC] px-4 py-2.5">
+        <div className="flex items-center justify-between border-b border-[#E7E5DF] bg-[#FAF9F6] px-4 py-2.5">
           <div className="flex items-center gap-2 text-[13px]">
-            <span className="inline-flex h-6 w-6 items-center justify-center rounded-lg bg-blue-50 text-[#1D4ED8]">
+            <span className="inline-flex h-6 w-6 items-center justify-center rounded-lg bg-[#EEF6F4] text-[#0F5C55]">
               <MessageSquareText className="h-3.5 w-3.5" />
             </span>
-            <span className="font-semibold text-slate-900">企智办-咨询</span>
+            <span className="font-semibold text-[#1C1917]">企智办-咨询</span>
           </div>
 
           <div className="flex items-center gap-2">
             <button
               type="button"
               onClick={() => setGuideOpen(true)}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-blue-200/90 bg-blue-50/70 px-2.5 py-1 text-[11.5px] font-semibold text-[#1D4ED8] transition hover:border-blue-300 hover:bg-blue-100/70"
+              className="inline-flex items-center gap-1.5 rounded-lg border border-[#0F5C55]/30 bg-[#EEF6F4] px-2.5 py-1 text-[11.5px] font-semibold text-[#0F5C55] transition hover:border-[#0F5C55] hover:bg-[#E1F1EC]"
             >
               <Compass className="h-3.5 w-3.5" />
               使用引导与示例
@@ -263,21 +263,21 @@ export function PolicyWorkspace({
         <div className="flex-1 overflow-y-auto px-5 py-5">
           {turns.length === 0 ? (
             <div className="flex h-full flex-col items-center justify-center px-6 text-center">
-              <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-slate-50 text-[#1D4ED8] ring-1 ring-slate-200/90">
+              <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-[#EEF6F4] text-[#0F5C55] ring-1 ring-[#0F5C55]/20">
                 <MessageSquareText className="h-5 w-5" />
               </div>
-              <p className="mt-3.5 text-[14px] font-medium text-slate-700">
+              <p className="mt-3.5 text-[14px] font-medium text-[#1C1917]">
                 请输入您的厦门惠企政策或科技补贴测算问题
               </p>
-              <p className="mt-1 text-[12px] text-slate-400">
+              <p className="mt-1 text-[12px] text-stone-400">
                 支持高新技术企业、专精特新与研发费用补助查询，回答自动关联右侧红头文件原文
               </p>
               <button
                 type="button"
                 onClick={() => setGuideOpen(true)}
-                className="mt-4 inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-white px-3.5 py-1.5 text-[12px] font-medium text-slate-600 shadow-sm transition hover:border-blue-300 hover:bg-blue-50/50 hover:text-[#1D4ED8]"
+                className="mt-4 inline-flex items-center gap-1.5 rounded-full border border-[#D6D3CB] bg-white px-3.5 py-1.5 text-[12px] font-medium text-stone-700 shadow-sm transition hover:border-[#0F5C55] hover:bg-[#EEF6F4] hover:text-[#0F5C55]"
               >
-                <Compass className="h-3.5 w-3.5 text-[#1D4ED8]" />
+                <Compass className="h-3.5 w-3.5 text-[#0F5C55]" />
                 初次使用？查看操作教程与 4 个典型示例 →
               </button>
             </div>
@@ -286,9 +286,9 @@ export function PolicyWorkspace({
               {turns.map((turn) =>
                 turn.role === 'user' ? (
                   <div key={turn.id} className="flex justify-end animate-fade-up">
-                    <div className="max-w-[85%] rounded-2xl rounded-tr-sm bg-[#1E3A8A] px-4 py-3 text-[13.5px] leading-relaxed text-white shadow-sm">
+                    <div className="max-w-[85%] rounded-2xl rounded-tr-sm bg-[#142127] px-4 py-3 text-[13.5px] leading-relaxed text-white shadow-sm">
                       <p>{turn.query}</p>
-                      <div className="mt-1.5 flex items-center justify-end gap-2 text-[10px] text-blue-200">
+                      <div className="mt-1.5 flex items-center justify-end gap-2 text-[10px] text-teal-200/80">
                         <span>策略 {turn.version.toUpperCase()}</span>
                         <span>·</span>
                         <span>{turn.createdAt}</span>
@@ -373,7 +373,7 @@ export function PolicyWorkspace({
                                             ? 'bg-amber-100 text-amber-950 ring-amber-400'
                                             : cite.historical_only
                                               ? 'bg-slate-100 text-slate-600 ring-slate-200 hover:bg-slate-200'
-                                              : 'bg-blue-50 text-blue-700 ring-blue-200/80 hover:bg-blue-100'
+                                              : 'bg-[#EEF6F4] text-[#0F5C55] ring-[#0F5C55]/25 hover:bg-[#DFEFEA]'
                                         }`}
                                       >
                                         <BookOpen className="h-3 w-3" />
@@ -447,9 +447,9 @@ export function PolicyWorkspace({
             e.preventDefault();
             sendQuery(input);
           }}
-          className="border-t border-slate-200/85 bg-[#FAFBFC] p-3.5"
+          className="border-t border-[#E7E5DF] bg-[#FAF9F6] p-3.5"
         >
-          <div className="flex items-end gap-2.5 rounded-xl border border-slate-300/90 bg-white p-2 shadow-sm transition focus-within:border-[#1D4ED8] focus-within:ring-2 focus-within:ring-blue-600/15">
+          <div className="flex items-end gap-2.5 rounded-xl border border-[#D6D3CB] bg-white p-2 shadow-sm transition focus-within:border-[#0F5C55] focus-within:ring-2 focus-within:ring-[#0F5C55]/15">
             <textarea
               rows={2}
               value={input}
@@ -461,12 +461,12 @@ export function PolicyWorkspace({
                 }
               }}
               placeholder="输入厦门/翔安惠企政策咨询或补贴测算需求（Enter 发送，Shift+Enter 换行）…"
-              className="max-h-32 flex-1 resize-none bg-transparent px-2 py-1 text-[13.5px] text-slate-800 placeholder:text-slate-400 focus:outline-none"
+              className="max-h-32 flex-1 resize-none bg-transparent px-2 py-1 text-[13.5px] text-[#1C1917] placeholder:text-stone-400 focus:outline-none"
             />
             <button
               type="submit"
               disabled={busy || !input.trim()}
-              className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-[#1D4ED8] text-white shadow-sm transition hover:bg-[#1E3A8A] disabled:cursor-not-allowed disabled:bg-slate-300"
+              className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-[#0F5C55] text-white shadow-sm transition hover:bg-[#0B4640] disabled:cursor-not-allowed disabled:bg-stone-300"
               title="发送咨询"
             >
               {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <ArrowUp className="h-4 w-4" />}
@@ -506,7 +506,7 @@ export function PolicyWorkspace({
             >
               <div className="flex items-center justify-between border-b border-slate-200 px-6 py-4">
                 <div className="flex items-center gap-2.5">
-                  <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-blue-50 text-[#1D4ED8]">
+                  <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-[#EEF6F4] text-[#0F5C55]">
                     <Compass className="h-4 w-4" />
                   </div>
                   <div>
@@ -529,17 +529,17 @@ export function PolicyWorkspace({
               <div className="flex-1 space-y-5 overflow-y-auto px-6 py-5">
                 {/* 3-Step Quick Guide */}
                 <section className="space-y-2.5">
-                  <div className="flex items-center gap-1.5 text-[12px] font-semibold text-slate-900">
-                    <Sparkles className="h-3.5 w-3.5 text-[#1D4ED8]" />
+                  <div className="flex items-center gap-1.5 text-[12px] font-semibold text-[#1C1917]">
+                    <Sparkles className="h-3.5 w-3.5 text-[#0F5C55]" />
                     三步上手指南
                   </div>
                   <div className="space-y-2">
                     {GUIDE_STEPS.map((st) => (
                       <div
                         key={st.num}
-                        className="flex items-start gap-3 rounded-xl border border-slate-200/85 bg-[#F8FAFC] p-3.5"
+                        className="flex items-start gap-3 rounded-xl border border-[#DFDDD6] bg-[#FAF9F6] p-3.5"
                       >
-                        <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-md bg-[#1D4ED8] font-mono text-[11px] font-bold text-white">
+                        <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-md bg-[#0F5C55] font-mono text-[11px] font-bold text-white">
                           {st.num}
                         </span>
                         <div>
@@ -568,7 +568,7 @@ export function PolicyWorkspace({
                           setGuideOpen(false);
                           void sendQuery(sc.query);
                         }}
-                        className="group flex flex-col justify-between rounded-xl border border-slate-200/90 bg-white p-3.5 text-left shadow-sm transition hover:border-blue-300 hover:bg-blue-50/30 hover:shadow-card-hover"
+                        className="group flex flex-col justify-between rounded-xl border border-[#DFDDD6] bg-white p-3.5 text-left shadow-sm transition hover:border-[#0F5C55] hover:bg-[#EEF6F4]/40 hover:shadow-card-hover"
                       >
                         <div className="flex items-center justify-between gap-2">
                           <span
@@ -576,11 +576,11 @@ export function PolicyWorkspace({
                           >
                             {sc.tag}
                           </span>
-                          <span className="text-[11px] font-medium text-blue-700 opacity-80 group-hover:opacity-100">
+                          <span className="text-[11px] font-medium text-[#0F5C55] opacity-80 group-hover:opacity-100">
                             一键发起 →
                           </span>
                         </div>
-                        <div className="mt-2 text-[13px] font-semibold text-slate-900 group-hover:text-[#1D4ED8]">
+                        <div className="mt-2 text-[13px] font-semibold text-[#1C1917] group-hover:text-[#0F5C55]">
                           {sc.title}
                         </div>
                         <p className="mt-1 text-[11.5px] leading-relaxed text-slate-500">

@@ -53,17 +53,17 @@ export function AgentTraceStepper({
           ) : (
             <ChevronRight className="h-3.5 w-3.5 text-slate-400" />
           )}
-          <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-slate-700">
-            <Sparkles className="h-3 w-3 text-[#1D4ED8]" />
+          <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#1C1917]">
+            <Sparkles className="h-3 w-3 text-[#0F5C55]" />
             Agent 执行轨迹
           </span>
           <span
             className={`rounded-md px-1.5 py-0.5 text-[10px] font-semibold ${
               version === 'v3'
-                ? 'bg-blue-100/80 text-blue-800'
+                ? 'bg-[#EEF6F4] text-[#0F5C55] ring-1 ring-[#0F5C55]/20'
                 : version === 'v2'
-                  ? 'bg-sky-100 text-sky-800'
-                  : 'bg-slate-200 text-slate-700'
+                  ? 'bg-[#EDF3F5] text-[#1F4E5F]'
+                  : 'bg-stone-200 text-stone-700'
             }`}
           >
             {version.toUpperCase()}

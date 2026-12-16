@@ -75,14 +75,14 @@ export function EvalDetailDrawer({
         <div className="flex items-start justify-between gap-3 border-b border-slate-200 px-6 py-4">
           <div>
             <div className="flex flex-wrap items-center gap-2">
-              <span className="rounded bg-blue-100/80 px-2 py-0.5 font-mono text-[11px] font-bold text-blue-900">
+              <span className="rounded bg-[#142127] px-2 py-0.5 font-mono text-[11px] font-bold text-white">
                 {evalCase.id}
               </span>
               <span
                 className={`rounded-full px-2 py-0.5 text-[10.5px] font-semibold ${
                   evalCase.split === 'holdout'
-                    ? 'bg-indigo-50 text-indigo-700 ring-1 ring-indigo-200'
-                    : 'bg-slate-100 text-slate-600'
+                    ? 'bg-[#EEF6F4] text-[#0F5C55] ring-1 ring-[#0F5C55]/25'
+                    : 'bg-stone-100 text-stone-600'
                 }`}
               >
                 {evalCase.split === 'holdout' ? '冻结留出集 Holdout' : '调优集 Dev'}
@@ -122,8 +122,8 @@ export function EvalDetailDrawer({
           </div>
 
           {/* Single-Case Live Rerun Bar */}
-          <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-blue-200/80 bg-blue-50/50 px-4 py-3">
-            <div className="text-[12px] text-blue-950">
+          <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[#0F5C55]/25 bg-[#EEF6F4]/60 px-4 py-3">
+            <div className="text-[12px] text-[#0B4640]">
               <strong className="font-semibold">单题深度验证：</strong>
               可单独调用已接入的 LLM 对本题执行 v1/v2/v3 对比及 4 维盲评打分
             </div>
@@ -131,7 +131,7 @@ export function EvalDetailDrawer({
               type="button"
               disabled={rerunning}
               onClick={() => triggerSingle(hasLiveConfig, hasLiveConfig)}
-              className="inline-flex items-center gap-1.5 rounded-lg bg-[#1D4ED8] px-3 py-1.5 text-[12px] font-semibold text-white shadow-sm hover:bg-[#1E3A8A] disabled:opacity-60"
+              className="inline-flex items-center gap-1.5 rounded-lg bg-[#0F5C55] px-3 py-1.5 text-[12px] font-semibold text-white shadow-sm hover:bg-[#0B4640] disabled:opacity-60"
             >
               {rerunning ? (
                 <Loader2 className="h-3.5 w-3.5 animate-spin" />

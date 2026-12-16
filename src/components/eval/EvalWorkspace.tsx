@@ -3,7 +3,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import {
   CheckCircle2,
-  Download,
+  FileArchive,
   Filter,
   Loader2,
   Play,
@@ -11,11 +11,8 @@ import {
   Sparkles,
   XCircle,
 } from 'lucide-react';
-import {
-  exportEvalMarkdownApi,
-  fetchEvalInit,
-  runEvalApi,
-} from '../../lib/client/backend';
+import { fetchEvalInit, runEvalApi } from '../../lib/client/backend';
+import { downloadEvalBundleZip } from '../../lib/client/exporters';
 import type { EvalCase } from '../../lib/eval/assertions';
 import type { EvalSnapshot } from '../../lib/eval/runner';
 import type { ClientModelSettings } from '../types';
@@ -47,6 +44,7 @@ export function EvalWorkspace({ settings }: EvalWorkspaceProps) {
   const [useLiveModel, setUseLiveModel] = useState(false);
   const [useJudge, setUseJudge] = useState(false);
   const [running, setRunning] = useState(false);
+  const [exporting, setExporting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [selectedCase, setSelectedCase] = useState<EvalCase | null>(null);
 
@@ -121,18 +119,15 @@ export function EvalWorkspace({ settings }: EvalWorkspaceProps) {
     });
   }
 
-  async function exportMarkdownReport() {
+  async function exportOfficeBundle() {
+    if (!snapshot) return;
+    setExporting(true);
     try {
-      const md = await exportEvalMarkdownApi(snapshot);
-      const blob = new Blob([md], { type: 'text/markdown;charset=utf-8' });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = `鹭政企智办_评测调优报告_${new Date().toISOString().slice(0, 10)}.md`;
-      a.click();
-      URL.revokeObjectURL(url);
+      await downloadEvalBundleZip(snapshot, cases);
     } catch {
-      setError('导出报告失败，请先执行一次评测');
+      setError('导出评测交付包失败，请先执行一次评测');
+    } finally {
+      setExporting(false);
     }
   }
 
@@ -175,10 +170,10 @@ export function EvalWorkspace({ settings }: EvalWorkspaceProps) {
   return (
     <div className="space-y-4 pb-8">
       {/* Control Toolbar */}
-      <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-slate-200/90 bg-white p-4 shadow-card">
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#DFDDD6] bg-white p-4 shadow-card">
         <div className="flex flex-wrap items-center gap-2.5">
           {/* Split Selector */}
-          <div className="inline-flex rounded-lg bg-slate-100 p-0.5 ring-1 ring-inset ring-slate-200/80">
+          <div className="inline-flex rounded-lg bg-[#F3F2EE] p-0.5 ring-1 ring-inset ring-[#DFDDD6]">
             {[
               { id: 'all' as const, label: '全部 50 题' },
               { id: 'dev' as const, label: '调优集 Dev (35)' },
@@ -190,8 +185,8 @@ export function EvalWorkspace({ settings }: EvalWorkspaceProps) {
                 onClick={() => setScope(item.id)}
                 className={`rounded-md px-2.5 py-1 text-[12px] font-semibold transition ${
                   scope === item.id
-                    ? 'bg-white text-[#1E3A8A] shadow-sm'
-                    : 'text-slate-600 hover:text-slate-900'
+                    ? 'bg-white text-[#0B4640] shadow-sm'
+                    : 'text-stone-600 hover:text-stone-900'
                 }`}
               >
                 {item.label}
@@ -200,21 +195,21 @@ export function EvalWorkspace({ settings }: EvalWorkspaceProps) {
           </div>
 
           {/* Live Model & Judge toggles */}
-          <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1.5 text-[11.5px] font-medium text-slate-700">
+          <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-[#DFDDD6] bg-[#FAF9F6] px-2.5 py-1.5 text-[11.5px] font-medium text-stone-700">
             <input
               type="checkbox"
               checked={useLiveModel}
               onChange={(e) => setUseLiveModel(e.target.checked)}
-              className="rounded border-slate-300 text-blue-600"
+              className="rounded border-stone-300 text-[#0F5C55]"
             />
             启用实时 LLM API
           </label>
-          <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1.5 text-[11.5px] font-medium text-slate-700">
+          <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-[#DFDDD6] bg-[#FAF9F6] px-2.5 py-1.5 text-[11.5px] font-medium text-stone-700">
             <input
               type="checkbox"
               checked={useJudge}
               onChange={(e) => setUseJudge(e.target.checked)}
-              className="rounded border-slate-300 text-blue-600"
+              className="rounded border-stone-300 text-[#0F5C55]"
             />
             启用盲评 LLM-as-a-Judge
           </label>
@@ -225,7 +220,7 @@ export function EvalWorkspace({ settings }: EvalWorkspaceProps) {
             type="button"
             disabled={running}
             onClick={() => void runBatch(useLiveModel, useJudge)}
-            className="inline-flex items-center gap-1.5 rounded-lg bg-[#1D4ED8] px-3.5 py-1.5 text-[12px] font-semibold text-white shadow-sm transition hover:bg-[#1E3A8A] disabled:opacity-60"
+            className="inline-flex items-center gap-1.5 rounded-lg bg-[#0F5C55] px-3.5 py-1.5 text-[12px] font-semibold text-white shadow-sm transition hover:bg-[#0B4640] disabled:opacity-60"
           >
             {running ? (
               <Loader2 className="h-3.5 w-3.5 animate-spin" />
@@ -238,12 +233,17 @@ export function EvalWorkspace({ settings }: EvalWorkspaceProps) {
           </button>
           <button
             type="button"
-            onClick={() => void exportMarkdownReport()}
-            disabled={!snapshot}
-            className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-[12px] font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-50"
+            onClick={() => void exportOfficeBundle()}
+            disabled={!snapshot || exporting}
+            title="打包下载 Word 调优复盘报告 (.docx) + Excel 50 题实测明细 (.xlsx)"
+            className="inline-flex items-center gap-1.5 rounded-lg border border-[#D6D3CB] bg-white px-3 py-1.5 text-[12px] font-semibold text-[#1C1917] hover:bg-[#FAF9F6] disabled:opacity-50"
           >
-            <Download className="h-3.5 w-3.5" />
-            导出调优报告 (.md)
+            {exporting ? (
+              <Loader2 className="h-3.5 w-3.5 animate-spin" />
+            ) : (
+              <FileArchive className="h-3.5 w-3.5 text-[#0F5C55]" />
+            )}
+            导出评测交付包 (.zip)
           </button>
         </div>
       </div>
@@ -262,10 +262,10 @@ export function EvalWorkspace({ settings }: EvalWorkspaceProps) {
       )}
 
       {/* Filterable 50-Case Inspection Table */}
-      <div className="overflow-hidden rounded-2xl border border-slate-200/90 bg-white shadow-card">
-        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200/80 bg-[#FAFBFC] px-5 py-3.5">
+      <div className="overflow-hidden rounded-2xl border border-[#DFDDD6] bg-white shadow-card">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#E7E5DF] bg-[#FAF9F6] px-5 py-3.5">
           <div className="flex flex-wrap items-center gap-2">
-            <Filter className="h-4 w-4 text-slate-400" />
+            <Filter className="h-4 w-4 text-stone-400" />
             {Object.entries(CATEGORY_LABELS).map(([key, label]) => (
               <button
                 key={key}
@@ -273,8 +273,8 @@ export function EvalWorkspace({ settings }: EvalWorkspaceProps) {
                 onClick={() => setCategory(key)}
                 className={`rounded-md px-2.5 py-1 text-[11.5px] font-medium transition ${
                   category === key
-                    ? 'bg-[#1D4ED8] text-white'
-                    : 'bg-white text-slate-600 ring-1 ring-inset ring-slate-200 hover:bg-slate-50'
+                    ? 'bg-[#0F5C55] text-white'
+                    : 'bg-white text-stone-600 ring-1 ring-inset ring-[#DFDDD6] hover:bg-[#FAF9F6]'
                 }`}
               >
                 {label}
@@ -286,20 +286,20 @@ export function EvalWorkspace({ settings }: EvalWorkspaceProps) {
             <select
               value={statusFilter}
               onChange={(e) => setStatusFilter(e.target.value as 'all' | 'upgraded' | 'failed')}
-              className="rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-[11.5px] font-medium text-slate-700"
+              className="rounded-lg border border-[#D6D3CB] bg-white px-2.5 py-1.5 text-[11.5px] font-medium text-stone-700"
             >
               <option value="all">全部状态</option>
               <option value="upgraded">仅看 v1→v3 错→对修复题</option>
               <option value="failed">仅看 v2/v3 存在失败题</option>
             </select>
             <div className="relative">
-              <Search className="pointer-events-none absolute left-2.5 top-2 h-3.5 w-3.5 text-slate-400" />
+              <Search className="pointer-events-none absolute left-2.5 top-2 h-3.5 w-3.5 text-stone-400" />
               <input
                 type="text"
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
                 placeholder="搜索题号或关键词…"
-                className="w-44 rounded-lg border border-slate-200 bg-white py-1.5 pl-8 pr-3 text-[12px] outline-none focus:border-blue-600"
+                className="w-44 rounded-lg border border-[#D6D3CB] bg-white py-1.5 pl-8 pr-3 text-[12px] outline-none focus:border-[#0F5C55]"
               />
             </div>
           </div>
@@ -335,7 +335,7 @@ export function EvalWorkspace({ settings }: EvalWorkspaceProps) {
                   <tr
                     key={c.id}
                     onClick={() => setSelectedCase(c)}
-                    className="cursor-pointer transition hover:bg-blue-50/40"
+                    className="cursor-pointer transition hover:bg-[#EEF6F4]/55"
                   >
                     <td className="px-4 py-2.5 font-mono text-[12px] font-semibold text-slate-900">
                       {c.id}
@@ -363,7 +363,7 @@ export function EvalWorkspace({ settings }: EvalWorkspaceProps) {
                     <td className="px-4 py-2.5 font-mono text-[11px] text-slate-500">
                       {st?.cause ?? '—'}
                     </td>
-                    <td className="px-4 py-2.5 text-right text-[11.5px] font-semibold text-[#1D4ED8]">
+                    <td className="px-4 py-2.5 text-right text-[11.5px] font-semibold text-[#0F5C55]">
                       查看详情 →
                     </td>
                   </tr>

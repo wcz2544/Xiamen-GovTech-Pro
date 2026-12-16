@@ -79,10 +79,10 @@ export function PolicyReaderPanel({
   }, [diffs, latestDiffs]);
 
   return (
-    <section className="flex h-full flex-col overflow-hidden rounded-2xl border border-slate-200/90 bg-white shadow-card">
+    <section className="flex h-full flex-col overflow-hidden rounded-2xl border border-[#DFDDD6] bg-white shadow-card">
       {/* Top Tabs */}
-      <div className="flex items-center justify-between gap-2 border-b border-slate-200/80 bg-[#FAFBFC] px-3.5 py-2">
-        <div className="flex min-w-0 items-center gap-0.5 rounded-lg bg-slate-100 p-0.5 ring-1 ring-inset ring-slate-200/70">
+      <div className="flex items-center justify-between gap-2 border-b border-[#E7E5DF] bg-[#FAF9F6] px-3.5 py-2">
+        <div className="flex min-w-0 items-center gap-0.5 rounded-lg bg-[#EFECE6] p-0.5 ring-1 ring-inset ring-[#DFDDD6]">
           {[
             { id: 'reader' as const, label: '红头原文', icon: BookOpenText },
             { id: 'hits' as const, label: `检索得分 (${latestHits.length})`, icon: SearchCheck },
@@ -97,8 +97,8 @@ export function PolicyReaderPanel({
                 onClick={() => setTab(item.id)}
                 className={`inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-md px-2.5 py-1 text-[11.5px] font-medium transition ${
                   active
-                    ? 'bg-white text-[#1E3A8A] shadow-sm'
-                    : 'text-slate-500 hover:text-slate-800'
+                    ? 'bg-white text-[#0B4640] shadow-sm'
+                    : 'text-stone-600 hover:text-stone-900'
                 }`}
               >
                 <Icon className="h-3.5 w-3.5 shrink-0" />
@@ -320,7 +320,7 @@ export function PolicyReaderPanel({
                   <span>
                     共召回 <strong className="font-mono text-slate-900">{sortedHits.length}</strong> 条候选证据（点击跳转红头原文）
                   </span>
-                  <span className="font-medium text-[#1D4ED8]">按得分由高到低排序 ↓</span>
+                  <span className="font-medium text-[#0F5C55]">按得分由高到低排序 ↓</span>
                 </div>
                 {sortedHits.map((hit, idx) => {
                   const isTop = idx === 0;
@@ -331,8 +331,8 @@ export function PolicyReaderPanel({
                       onClick={() => onSelectAnchor(hit.evidence.anchor_id)}
                       className={`cursor-pointer rounded-xl border p-3.5 transition ${
                         isTop
-                          ? 'border-blue-400 bg-gradient-to-br from-[#EFF6FF] via-white to-[#F0FDFA]/70 shadow-sm ring-1 ring-blue-200/80 hover:border-blue-500'
-                          : 'border-slate-200/90 bg-white hover:border-blue-300 hover:shadow-sm'
+                          ? 'border-[#0F5C55] bg-gradient-to-br from-[#EEF6F4] via-white to-[#FAF9F6] shadow-sm ring-1 ring-[#0F5C55]/20 hover:border-[#0B4640]'
+                          : 'border-[#DFDDD6] bg-white hover:border-[#0F5C55]/60 hover:shadow-sm'
                       }`}
                     >
                       <div className="flex items-center justify-between gap-2">
@@ -340,15 +340,15 @@ export function PolicyReaderPanel({
                           <span
                             className={`flex shrink-0 items-center justify-center rounded-md px-1.5 py-0.5 font-mono text-[10.5px] font-bold ${
                               isTop
-                                ? 'bg-[#1D4ED8] text-white shadow-sm'
-                                : 'bg-slate-100 text-slate-600'
+                                ? 'bg-[#0F5C55] text-white shadow-sm'
+                                : 'bg-stone-100 text-stone-600'
                             }`}
                           >
                             {isTop ? 'TOP 1 · 最高匹配' : `#${idx + 1}`}
                           </span>
                           <span
                             className={`truncate text-[12.5px] font-semibold ${
-                              isTop ? 'text-[#1E3A8A]' : 'text-slate-900'
+                              isTop ? 'text-[#0B4640]' : 'text-[#1C1917]'
                             }`}
                           >
                             {hit.evidence.doc_number} · {hit.evidence.title}
@@ -357,29 +357,29 @@ export function PolicyReaderPanel({
                         <span
                           className={`shrink-0 rounded-md px-2 py-0.5 font-mono text-[11px] font-bold tabular-nums ${
                             isTop
-                              ? 'bg-[#1D4ED8] text-white'
-                              : 'bg-blue-50 text-blue-700'
+                              ? 'bg-[#142127] text-[#99F6E4]'
+                              : 'bg-[#EEF6F4] text-[#0F5C55]'
                           }`}
                         >
                           {hit.score.toFixed(4)}
                         </span>
                       </div>
 
-                      <div className="mt-2 flex flex-wrap items-center justify-between gap-2 font-mono text-[11px] text-slate-500 tabular-nums">
+                      <div className="mt-2 flex flex-wrap items-center justify-between gap-2 font-mono text-[11px] text-stone-500 tabular-nums">
                         <div className="flex flex-wrap items-center gap-3">
                           {hit.bm25 !== undefined && <span>BM25: {hit.bm25.toFixed(2)}</span>}
                           {hit.semantic !== undefined && <span>语义: {hit.semantic.toFixed(3)}</span>}
                         </div>
-                        <span className="rounded bg-slate-100 px-1.5 py-0.5 text-[10px] font-medium text-slate-600">
+                        <span className="rounded bg-stone-100 px-1.5 py-0.5 text-[10px] font-medium text-stone-600">
                           {hit.chunk_type}
                         </span>
                       </div>
-                      <div className={`mt-2 w-full overflow-hidden rounded-full bg-slate-100 ${isTop ? 'h-2' : 'h-1.5'}`}>
+                      <div className={`mt-2 w-full overflow-hidden rounded-full bg-stone-100 ${isTop ? 'h-2' : 'h-1.5'}`}>
                         <div
                           className={`h-full rounded-full ${
                             isTop
-                              ? 'bg-gradient-to-r from-[#1E3A8A] via-[#1D4ED8] to-[#0F766E]'
-                              : 'bg-slate-400'
+                              ? 'bg-gradient-to-r from-[#142127] via-[#0F5C55] to-[#0D9488]'
+                              : 'bg-stone-400'
                           }`}
                           style={{ width: `${pct}%` }}
                         />

@@ -3,19 +3,19 @@
 @tailwind utilities;
 
 :root {
-  --gov-canvas: #f4f6fa;
+  --gov-canvas: #f3f2ee;
   --gov-surface: #ffffff;
-  --gov-border: #e2e8f0;
-  --gov-brand: #1d4ed8;
-  --gov-brand-deep: #1e3a8a;
-  --gov-teal: #0f766e;
+  --gov-border: #dfddd6;
+  --gov-sidebar: #142127;
+  --gov-brand: #0f5c55;
+  --gov-brand-deep: #0b4640;
   --gov-crimson: #b91c1c;
 }
 
 html,
 body {
   background-color: var(--gov-canvas);
-  color: #1e293b;
+  color: #1c1917;
   font-feature-settings: "cv02", "cv03", "cv04", "cv11";
 }
 
@@ -23,7 +23,6 @@ body {
   font-variant-numeric: tabular-nums;
 }
 
-/* 企业级细滚动条 */
 ::-webkit-scrollbar {
   width: 6px;
   height: 6px;
@@ -34,12 +33,12 @@ body {
 }
 
 ::-webkit-scrollbar-thumb {
-  background: #cbd5e1;
+  background: #c7c4ba;
   border-radius: 999px;
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: #94a3b8;
+  background: #9c988c;
 }
 
 /* 仿真政务红头文件双红线 */
@@ -50,16 +49,9 @@ body {
   border-bottom: 1px solid #b91c1c;
 }
 
-/* 微氛围背景网格（仅用于欢迎区顶部极克制点缀） */
-.gov-hero-grid {
-  background-image:
-    radial-gradient(at 15% 0%, rgba(29, 78, 216, 0.07) 0px, transparent 55%),
-    radial-gradient(at 88% 8%, rgba(15, 118, 110, 0.06) 0px, transparent 50%);
-}
-
 /* 命中条文高亮动画 */
 .clause-active-highlight {
-  background: linear-gradient(90deg, rgba(254, 243, 199, 0.92) 0%, rgba(255, 251, 235, 0.96) 100%);
-  border-color: #f59e0b !important;
-  box-shadow: 0 0 0 3px rgba(245, 158, 11, 0.14);
+  background: linear-gradient(90deg, rgba(254, 243, 199, 0.92) 0%, rgba(255, 251, 235, 0.98) 100%);
+  border-color: #b45309 !important;
+  box-shadow: 0 0 0 3px rgba(180, 83, 9, 0.14);
 }

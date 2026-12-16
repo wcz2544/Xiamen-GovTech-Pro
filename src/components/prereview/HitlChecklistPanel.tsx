@@ -1,27 +1,36 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useRef, useState } from 'react';
 import {
   AlertCircle,
   CheckCircle2,
   ClipboardCheck,
   Download,
-  Edit3,
+  FileArchive,
   History,
+  Loader2,
+  Lock,
+  Paperclip,
   Printer,
   RefreshCw,
   ShieldAlert,
+  ShieldCheck,
+  Unlock,
   XCircle,
 } from 'lucide-react';
+import {
+  downloadPrereviewBundleZip,
+  type HitlAuditEntry,
+} from '../../lib/client/exporters';
 import type { DocKey, MaterialOverride, MaterialPackage, ReviewResult } from '../../lib/types';
 
 interface HitlChecklistPanelProps {
   materials: MaterialPackage;
   review: ReviewResult;
   overrides: MaterialOverride[];
-  auditLogs: { at: string; summary: string }[];
+  auditLogs: HitlAuditEntry[];
   busy: boolean;
-  onApplyOverride: (override: MaterialOverride, note: string) => void;
+  onApplyOverride: (override: MaterialOverride, entry: Omit<HitlAuditEntry, 'at'>) => void;
   onResetOverrides: () => void;
 }
 
@@ -38,7 +47,7 @@ const DOC_META: Record<DocKey, { name: string; req: string }> = {
 const STAMP_LABELS: Record<string, { label: string; cls: string }> = {
   official_company_seal_matched: {
     label: '企业公章匹配',
-    cls: 'bg-emerald-50 text-emerald-700 ring-emerald-200/80',
+    cls: 'bg-[#EEF6F4] text-[#0F5C55] ring-[#0F5C55]/25',
   },
   missing_seal: {
     label: '漏盖企业公章',
@@ -58,9 +67,17 @@ const STAMP_LABELS: Record<string, { label: string; cls: string }> = {
   },
   unknown: {
     label: '签章状态待核实',
-    cls: 'bg-slate-100 text-slate-600 ring-slate-200',
+    cls: 'bg-stone-100 text-stone-600 ring-stone-200',
   },
 };
+
+const LEGAL_BASIS_OPTIONS = [
+  '已核验《财税统口径差异调节表》（委托境外研发/折旧差异）',
+  '已核验统计局更正报表原件与盖章件',
+  '已现场核验企业补盖公章的申报表与承诺书原件',
+  '已核验电子税务局原始年度汇算清缴申报回执',
+  '已由复审负责人审批同意口径调整并归档备查',
+];
 
 export function HitlChecklistPanel({
   materials,
@@ -71,53 +88,63 @@ export function HitlChecklistPanel({
   onApplyOverride,
   onResetOverrides,
 }: HitlChecklistPanelProps) {
+  // Governance Gate 1: Reviewer Authorization
+  const [unlocked, setUnlocked] = useState(false);
+  const [showAuthBox, setShowAuthBox] = useState(false);
+  const [reviewerName, setReviewerName] = useState('');
+  const [reviewerRole, setReviewerRole] = useState('窗口初审员');
+  const [pledgeChecked, setPledgeChecked] = useState(false);
+
+  // Governance Gate 2: Mandatory Legal Basis + Rationale + Optional Evidence Attachment
+  const [legalBasis, setLegalBasis] = useState(LEGAL_BASIS_OPTIONS[0]);
+  const [rationale, setRationale] = useState('');
+  const [evidenceFileName, setEvidenceFileName] = useState('');
+  const evidenceInputRef = useRef<HTMLInputElement | null>(null);
+
+  // Override input values
   const [statFixWan, setStatFixWan] = useState<string>('');
   const [filingFixDate, setFilingFixDate] = useState<string>('2026-05-20');
+  const [exporting, setExporting] = useState(false);
 
-  function exportReport() {
-    const lines = [
-      `# 鹭政企智办 · 申报材料预审意见与补正报告`,
-      ``,
-      `- **申报主体**：${materials.entity_name}`,
-      `- **所属行业 / 规上**：${materials.industry ?? '未标注'} / ${materials.is_above_scale ? '规上企业' : '待核实'}`,
-      `- **预审结论**：${review.action}`,
-      `- **结论摘要**：${review.text}`,
-      `- **财税统金额（万元）**：审计 ${review.amounts_wan.audit ?? '无'} ｜ 税务 A107012 ${review.amounts_wan.tax ?? '无'} ｜ 统计 107-2 ${review.amounts_wan.statistics ?? '无'} ｜ 最大差额 ${review.max_diff_wan ?? 'N/A'} 万元`,
-      `- **签章观察 / 汇算时点**：${review.stamp_ok ? '齐全' : '异常/待核'} ｜ ${review.filing_date ?? '未提取'}`,
-      ``,
-      `## 问题与补正清单`,
-      ...(review.issues.length
-        ? review.issues.map((i) => `- [${i.severity.toUpperCase()}] ${i.message}`)
-        : ['- 未检出阻断性异常，可进入窗口受理复核。']),
-      ``,
-      `## HITL 人工复核留痕`,
-      ...(auditLogs.length
-        ? auditLogs.map((l) => `- ${l.at}：${l.summary}`)
-        : ['- 暂无人工覆写记录。']),
-    ];
-    const blob = new Blob([lines.join('\n')], { type: 'text/markdown;charset=utf-8' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = `预审报告_${materials.entity_name}.md`;
-    a.click();
-    URL.revokeObjectURL(url);
+  const canUnlock = reviewerName.trim().length >= 2 && pledgeChecked;
+  const canCommitOverride = unlocked && rationale.trim().length >= 8;
+
+  async function handleExportZip() {
+    setExporting(true);
+    try {
+      await downloadPrereviewBundleZip(materials, review, auditLogs);
+    } finally {
+      setExporting(false);
+    }
+  }
+
+  function submitOverride(override: MaterialOverride, actionDesc: string) {
+    if (!canCommitOverride) return;
+    onApplyOverride(override, {
+      reviewer: reviewerName.trim(),
+      role: reviewerRole,
+      basis: legalBasis,
+      evidenceRef: evidenceFileName || undefined,
+      summary: `${actionDesc}（说明：${rationale.trim()}）`,
+    });
+    setRationale('');
+    setEvidenceFileName('');
   }
 
   return (
     <div className="space-y-4">
-      {/* Verdict & Export Action Banner */}
-      <div className="rounded-2xl border border-slate-200/90 bg-white p-5 shadow-card">
+      {/* Verdict & Office Archive Export Banner */}
+      <div className="rounded-2xl border border-[#DFDDD6] bg-white p-5 shadow-card">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div>
-            <div className="flex items-center gap-2">
+            <div className="flex flex-wrap items-center gap-2">
               <span
                 className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-[12px] font-semibold ring-1 ring-inset ${
                   review.action === 'review_pass'
-                    ? 'bg-emerald-50 text-emerald-700 ring-emerald-200'
+                    ? 'bg-[#EEF6F4] text-[#0F5C55] ring-[#0F5C55]/25'
                     : review.action === 'review_reject'
                       ? 'bg-rose-50 text-rose-700 ring-rose-200'
-                      : 'bg-amber-50 text-amber-800 ring-amber-200'
+                      : 'bg-amber-50 text-amber-900 ring-amber-300'
                 }`}
               >
                 {review.action === 'review_pass' ? (
@@ -142,33 +169,42 @@ export function HitlChecklistPanel({
                 </span>
               )}
             </div>
-            <p className="mt-2.5 text-[13px] leading-relaxed text-slate-700">{review.text}</p>
+            <p className="mt-2.5 text-[13px] leading-relaxed text-stone-700">{review.text}</p>
           </div>
 
           <div className="flex shrink-0 items-center gap-2">
             <button
               type="button"
-              onClick={exportReport}
-              className="inline-flex items-center gap-1.5 rounded-lg bg-[#1D4ED8] px-3 py-1.5 text-[12px] font-semibold text-white shadow-sm transition hover:bg-[#1E3A8A]"
+              disabled={exporting}
+              onClick={() => void handleExportZip()}
+              className="inline-flex items-center gap-1.5 rounded-lg bg-[#0F5C55] px-3.5 py-1.5 text-[12px] font-semibold text-white shadow-sm transition hover:bg-[#0B4640] disabled:opacity-60"
+              title="打包下载 Word 预审意见书 (.docx) + Excel 财税统勾稽明细 (.xlsx)"
             >
-              <Download className="h-3.5 w-3.5" />
-              导出预审报告
+              {exporting ? (
+                <Loader2 className="h-3.5 w-3.5 animate-spin" />
+              ) : (
+                <FileArchive className="h-3.5 w-3.5" />
+              )}
+              导出预审档案包 (.zip)
             </button>
             <button
               type="button"
               onClick={() => window.print()}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-[12px] font-medium text-slate-700 hover:bg-slate-50"
+              className="inline-flex items-center gap-1.5 rounded-lg border border-[#D6D3CB] bg-white px-3 py-1.5 text-[12px] font-medium text-stone-700 hover:bg-[#FAF9F6]"
             >
               <Printer className="h-3.5 w-3.5" />
               打印 / PDF
             </button>
           </div>
         </div>
+        <div className="mt-2 text-right text-[11px] text-stone-400">
+          档案包含 Word 正式意见书（.docx）与多表 Excel 核验明细（.xlsx）
+        </div>
 
         {/* Issues List */}
         {review.issues.length > 0 && (
-          <div className="mt-4 space-y-2 border-t border-slate-100 pt-3.5">
-            <div className="text-[11px] font-semibold uppercase tracking-wider text-slate-400">
+          <div className="mt-3.5 space-y-2 border-t border-[#E7E5DF] pt-3.5">
+            <div className="text-[11px] font-semibold uppercase tracking-wider text-stone-400">
               系统检出问题与整改清单（{review.issues.length} 项）
             </div>
             {review.issues.map((issue, idx) => (
@@ -176,13 +212,13 @@ export function HitlChecklistPanel({
                 key={`${issue.code}-${idx}`}
                 className={`flex items-start justify-between gap-3 rounded-xl border px-3.5 py-2.5 text-[12.5px] ${
                   issue.severity === 'reject'
-                    ? 'border-rose-200/80 bg-rose-50/60 text-rose-950'
-                    : 'border-amber-200/80 bg-amber-50/60 text-amber-950'
+                    ? 'border-rose-200/90 bg-rose-50/60 text-rose-950'
+                    : 'border-amber-200/90 bg-amber-50/65 text-amber-950'
                 }`}
               >
                 <div className="flex items-start gap-2">
                   <span
-                    className={`mt-0.5 shrink-0 rounded px-1.5 py-0.5 text-[10px] font-bold uppercase ${
+                    className={`mt-0.5 shrink-0 rounded px-1.5 py-0.5 text-[10px] font-bold ${
                       issue.severity === 'reject'
                         ? 'bg-rose-200/80 text-rose-900'
                         : 'bg-amber-200/80 text-amber-900'
@@ -199,159 +235,350 @@ export function HitlChecklistPanel({
         )}
       </div>
 
-      {/* HITL Interactive Override & Re-Calculation Panel */}
-      <div className="rounded-2xl border border-blue-200/80 bg-white p-5 shadow-card">
-        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3">
+      {/* HITL Governance-Gated Override Panel */}
+      <div className="rounded-2xl border border-[#DFDDD6] bg-white p-5 shadow-card">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#E7E5DF] pb-3">
           <div className="flex items-center gap-2">
-            <Edit3 className="h-4 w-4 text-[#1D4ED8]" />
-            <h4 className="text-[13.5px] font-semibold text-slate-900">
-              人机协同（HITL）人工复核覆写与实时重算
+            {unlocked ? (
+              <Unlock className="h-4 w-4 text-[#0F5C55]" />
+            ) : (
+              <Lock className="h-4 w-4 text-amber-700" />
+            )}
+            <h4 className="text-[13.5px] font-semibold text-[#1C1917]">
+              人机协同（HITL）人工复核覆写与合规留痕
             </h4>
-            <span className="rounded bg-blue-50 px-2 py-0.5 text-[10px] font-semibold text-blue-700">
-              修改后自动重跑全套规则
+            <span
+              className={`rounded-full px-2.5 py-0.5 text-[10.5px] font-semibold ring-1 ring-inset ${
+                unlocked
+                  ? 'bg-[#EEF6F4] text-[#0F5C55] ring-[#0F5C55]/25'
+                  : 'bg-stone-100 text-stone-600 ring-stone-200'
+              }`}
+            >
+              {unlocked ? `已授权：${reviewerName}（${reviewerRole}）` : '只读锁定 · 需授权解锁'}
             </span>
           </div>
-          {overrides.length > 0 && (
-            <button
-              type="button"
-              onClick={onResetOverrides}
-              className="inline-flex items-center gap-1 rounded-lg px-2.5 py-1 text-[11px] font-medium text-slate-500 hover:bg-slate-100 hover:text-slate-800"
-            >
-              <RefreshCw className="h-3 w-3" />
-              撤销全部覆写 ({overrides.length})
-            </button>
-          )}
-        </div>
 
-        <div className="mt-3.5 grid grid-cols-1 gap-3 md:grid-cols-3">
-          {/* Quick Action 1: Reconcile 107-2 amount */}
-          <div className="rounded-xl border border-slate-200/85 bg-[#F8FAFC] p-3">
-            <div className="text-[11.5px] font-semibold text-slate-800">
-              ① 核对并更新统计 107-2 金额
-            </div>
-            <p className="mt-0.5 text-[11px] text-slate-500">
-              如已确认企业附口径调节表或更正统计表，可更新为核定万元值
-            </p>
-            <div className="mt-2.5 flex gap-1.5">
-              <input
-                type="number"
-                step="any"
-                value={statFixWan}
-                onChange={(e) => setStatFixWan(e.target.value)}
-                placeholder={String(review.amounts_wan.tax ?? 520)}
-                className="w-full rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 font-mono text-[12px] tabular-nums outline-none focus:border-blue-600"
-              />
+          <div className="flex items-center gap-2">
+            {overrides.length > 0 && (
               <button
                 type="button"
-                disabled={busy}
-                onClick={() => {
-                  const val = Number(statFixWan || review.amounts_wan.tax || 520);
-                  if (!Number.isFinite(val)) return;
-                  onApplyOverride(
-                    {
-                      doc: 'stat_107_2',
-                      changes: {
-                        present: true,
-                        stamp_status: 'official_company_seal_matched',
-                        rd_amount_raw: val,
-                        unit: '万元',
-                      },
-                    },
-                    `人工复核确认统计 107-2 调整后口径为 ${val} 万元（已核对调节表/补交盖章件）`,
-                  );
-                }}
-                className="shrink-0 rounded-lg bg-[#1D4ED8] px-3 py-1.5 text-[11.5px] font-semibold text-white hover:bg-[#1E3A8A] disabled:opacity-50"
+                onClick={onResetOverrides}
+                className="inline-flex items-center gap-1 rounded-lg px-2.5 py-1 text-[11px] font-medium text-stone-500 hover:bg-stone-100 hover:text-stone-800"
               >
-                应用重算
+                <RefreshCw className="h-3 w-3" />
+                撤销覆写 ({overrides.length})
               </button>
-            </div>
-          </div>
-
-          {/* Quick Action 2: Confirm Seal Corrected */}
-          <div className="rounded-xl border border-slate-200/85 bg-[#F8FAFC] p-3">
-            <div className="text-[11.5px] font-semibold text-slate-800">
-              ② 确认补盖企业公章
-            </div>
-            <p className="mt-0.5 text-[11px] text-slate-500">
-              企业现场补交加盖公章的申报表与承诺书后一键核销签章告警
-            </p>
-            <div className="mt-2.5 flex gap-1.5">
+            )}
+            {unlocked ? (
               <button
                 type="button"
-                disabled={busy}
-                onClick={() => {
-                  onApplyOverride(
-                    {
-                      doc: 'application_form',
-                      changes: {
-                        present: true,
-                        stamp_status: 'official_company_seal_matched',
-                        stamp_entity: materials.entity_name,
-                      },
-                    },
-                    '人工核验：申报表已补盖匹配的企业公章',
-                  );
-                  onApplyOverride(
-                    {
-                      doc: 'commitment_letter',
-                      changes: {
-                        present: true,
-                        stamp_status: 'official_company_seal_matched',
-                        stamp_entity: materials.entity_name,
-                      },
-                    },
-                    '人工核验：承诺书已补盖匹配的企业公章',
-                  );
-                }}
-                className="w-full rounded-lg border border-emerald-300 bg-emerald-50 px-3 py-1.5 text-[11.5px] font-semibold text-emerald-800 transition hover:bg-emerald-100 disabled:opacity-50"
+                onClick={() => setUnlocked(false)}
+                className="inline-flex items-center gap-1 rounded-lg border border-[#D6D3CB] bg-white px-2.5 py-1 text-[11.5px] font-medium text-stone-700 hover:bg-[#FAF9F6]"
               >
-                标记申报表 & 承诺书公章已补全
+                <Lock className="h-3 w-3" />
+                重新锁定
               </button>
-            </div>
-          </div>
-
-          {/* Quick Action 3: Confirm Official Filing Date */}
-          <div className="rounded-xl border border-slate-200/85 bg-[#F8FAFC] p-3">
-            <div className="text-[11.5px] font-semibold text-slate-800">
-              ③ 核定正式汇算清缴日期
-            </div>
-            <p className="mt-0.5 text-[11px] text-slate-500">
-              核验电子税务局原始申报回执日期后覆写重算时点合规性
-            </p>
-            <div className="mt-2.5 flex gap-1.5">
-              <input
-                type="date"
-                value={filingFixDate}
-                onChange={(e) => setFilingFixDate(e.target.value)}
-                className="w-full rounded-lg border border-slate-200 bg-white px-2 py-1.5 font-mono text-[11.5px]"
-              />
+            ) : (
               <button
                 type="button"
-                disabled={busy}
-                onClick={() =>
-                  onApplyOverride(
-                    {
-                      doc: 'tax_return_a107012',
-                      changes: {
-                        filing_date: filingFixDate,
-                        filing_event_type: 'annual_settlement_with_rd_deduction',
-                      },
-                    },
-                    `人工核验电子税务局回执，核定正式申报日为 ${filingFixDate}`,
-                  )
-                }
-                className="shrink-0 rounded-lg border border-blue-300 bg-blue-50 px-3 py-1.5 text-[11.5px] font-semibold text-blue-800 hover:bg-blue-100 disabled:opacity-50"
+                onClick={() => setShowAuthBox((v) => !v)}
+                className="inline-flex items-center gap-1.5 rounded-lg bg-[#142127] px-3 py-1.5 text-[11.5px] font-semibold text-white transition hover:bg-[#1E313A]"
               >
-                核定
+                <ShieldCheck className="h-3.5 w-3.5 text-teal-300" />
+                申请解锁复核权限
               </button>
-            </div>
+            )}
           </div>
         </div>
+
+        {/* Locked Notice or Authorization Gate Form */}
+        {!unlocked && (
+          <div className="mt-3.5 rounded-xl border border-[#E7E5DF] bg-[#FAF9F6] p-4">
+            <div className="flex items-start gap-2.5 text-[12px] text-stone-700">
+              <Lock className="mt-0.5 h-4 w-4 shrink-0 text-amber-700" />
+              <div>
+                <p className="font-semibold text-[#1C1917]">合规风控保护：人工覆写区默认只读锁定</p>
+                <p className="mt-1 text-stone-600">
+                  为防范未经授权擅自修改申报金额、签章状态或汇算时点，执行人工覆写前须完成<strong>复核人身份登记 + 合规责任承诺</strong>，并在每次修改时绑定<strong>法定依据与核查说明（≥ 8 字）</strong>，全部写入审计档案。
+                </p>
+              </div>
+            </div>
+
+            {showAuthBox && (
+              <div className="mt-4 space-y-3 border-t border-[#E7E5DF] pt-3.5">
+                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                  <div>
+                    <label className="mb-1 block text-[11px] font-semibold text-stone-700">
+                      复核人姓名 / 工号 *
+                    </label>
+                    <input
+                      type="text"
+                      value={reviewerName}
+                      onChange={(e) => setReviewerName(e.target.value)}
+                      placeholder="例如：张明 · XM-XA-018"
+                      className="w-full rounded-lg border border-[#D6D3CB] bg-white px-3 py-1.5 text-[12.5px] text-[#1C1917] outline-none focus:border-[#0F5C55] focus:ring-2 focus:ring-[#0F5C55]/15"
+                    />
+                  </div>
+                  <div>
+                    <label className="mb-1 block text-[11px] font-semibold text-stone-700">
+                      复核岗位角色 *
+                    </label>
+                    <select
+                      value={reviewerRole}
+                      onChange={(e) => setReviewerRole(e.target.value)}
+                      className="w-full rounded-lg border border-[#D6D3CB] bg-white px-3 py-1.5 text-[12.5px] text-[#1C1917] outline-none focus:border-[#0F5C55]"
+                    >
+                      <option value="窗口初审员">政务窗口初审员</option>
+                      <option value="财务复核专员">财务口径复核专员</option>
+                      <option value="复审负责人">科室复审负责人</option>
+                    </select>
+                  </div>
+                </div>
+
+                <label className="flex cursor-pointer items-start gap-2 rounded-lg border border-amber-200/80 bg-amber-50/50 p-2.5 text-[11.5px] text-amber-950">
+                  <input
+                    type="checkbox"
+                    checked={pledgeChecked}
+                    onChange={(e) => setPledgeChecked(e.target.checked)}
+                    className="mt-0.5 rounded border-stone-300 text-[#0F5C55]"
+                  />
+                  <span>
+                    本人承诺已现场核验原始佐证文件或电子税务/统计回执，对本次人工复核覆写结论承担真实性与合规留痕责任。
+                  </span>
+                </label>
+
+                <div className="flex justify-end">
+                  <button
+                    type="button"
+                    disabled={!canUnlock}
+                    onClick={() => {
+                      setUnlocked(true);
+                      setShowAuthBox(false);
+                    }}
+                    className="inline-flex items-center gap-1.5 rounded-lg bg-[#0F5C55] px-4 py-1.5 text-[12px] font-semibold text-white shadow-sm transition hover:bg-[#0B4640] disabled:cursor-not-allowed disabled:bg-stone-300"
+                  >
+                    <Unlock className="h-3.5 w-3.5" />
+                    确认身份并解锁复核面板
+                  </button>
+                </div>
+              </div>
+            )}
+          </div>
+        )}
+
+        {/* Unlocked Governance Form + 3 Controlled Override Actions */}
+        {unlocked && (
+          <div className="mt-3.5 space-y-3.5">
+            {/* Mandatory Evidence & Rationale Gate */}
+            <div className="rounded-xl border border-[#0F5C55]/25 bg-[#EEF6F4]/50 p-3.5 space-y-2.5">
+              <div className="text-[11.5px] font-semibold text-[#0B4640]">
+                覆写前置要件（必填：选择法定依据 + 填写 ≥ 8 字核查说明后方可触发下方操作）
+              </div>
+              <div className="grid grid-cols-1 gap-2.5 md:grid-cols-2">
+                <div>
+                  <label className="mb-1 block text-[11px] font-medium text-stone-600">
+                    法定复核依据 *
+                  </label>
+                  <select
+                    value={legalBasis}
+                    onChange={(e) => setLegalBasis(e.target.value)}
+                    className="w-full rounded-lg border border-[#D6D3CB] bg-white px-2.5 py-1.5 text-[12px] text-[#1C1917] outline-none focus:border-[#0F5C55]"
+                  >
+                    {LEGAL_BASIS_OPTIONS.map((opt) => (
+                      <option key={opt} value={opt}>
+                        {opt}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+                <div>
+                  <label className="mb-1 block text-[11px] font-medium text-stone-600">
+                    关联佐证附件（选填，将记入审计台账）
+                  </label>
+                  <div className="flex items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={() => evidenceInputRef.current?.click()}
+                      className="inline-flex items-center gap-1.5 rounded-lg border border-[#D6D3CB] bg-white px-3 py-1.5 text-[11.5px] font-medium text-stone-700 hover:bg-[#FAF9F6]"
+                    >
+                      <Paperclip className="h-3.5 w-3.5 text-[#0F5C55]" />
+                      {evidenceFileName ? '更换佐证文件' : '上传调节表/回执截图'}
+                    </button>
+                    {evidenceFileName && (
+                      <span className="truncate font-mono text-[11px] text-[#0F5C55]">
+                        {evidenceFileName}
+                      </span>
+                    )}
+                    <input
+                      ref={evidenceInputRef}
+                      type="file"
+                      className="hidden"
+                      onChange={(e) => {
+                        const f = e.target.files?.[0];
+                        if (f) setEvidenceFileName(f.name);
+                        e.target.value = '';
+                      }}
+                    />
+                  </div>
+                </div>
+              </div>
+
+              <div>
+                <label className="mb-1 flex items-center justify-between text-[11px] font-medium text-stone-600">
+                  <span>具体核查理由与差异调节说明（至少 8 个字）*</span>
+                  <span
+                    className={`font-mono text-[10.5px] ${
+                      rationale.trim().length >= 8 ? 'text-[#0F5C55]' : 'text-amber-700'
+                    }`}
+                  >
+                    {rationale.trim().length} / 8 字
+                  </span>
+                </label>
+                <input
+                  type="text"
+                  value={rationale}
+                  onChange={(e) => setRationale(e.target.value)}
+                  placeholder="例如：已核对企业盖章版口径差异调节表，140万为委托境外研发与折旧摊销口径差异，符合归集规范"
+                  className="w-full rounded-lg border border-[#D6D3CB] bg-white px-3 py-1.5 text-[12px] text-[#1C1917] outline-none focus:border-[#0F5C55] focus:ring-2 focus:ring-[#0F5C55]/15"
+                />
+              </div>
+            </div>
+
+            {/* 3 Controlled Actions */}
+            <div className="grid grid-cols-1 gap-3 md:grid-cols-3">
+              <div className="rounded-xl border border-[#DFDDD6] bg-[#FAF9F6] p-3">
+                <div className="text-[11.5px] font-semibold text-[#1C1917]">
+                  ① 核定统计 107-2 调节后金额
+                </div>
+                <p className="mt-0.5 text-[11px] text-stone-500">
+                  核验口径调节表或更正表后录入核定万元值
+                </p>
+                <div className="mt-2.5 flex gap-1.5">
+                  <input
+                    type="number"
+                    step="any"
+                    value={statFixWan}
+                    onChange={(e) => setStatFixWan(e.target.value)}
+                    placeholder={String(review.amounts_wan.tax ?? 520)}
+                    className="w-full rounded-lg border border-[#D6D3CB] bg-white px-2.5 py-1.5 font-mono text-[12px] tabular-nums outline-none focus:border-[#0F5C55]"
+                  />
+                  <button
+                    type="button"
+                    disabled={busy || !canCommitOverride}
+                    onClick={() => {
+                      const val = Number(statFixWan || review.amounts_wan.tax || 520);
+                      if (!Number.isFinite(val)) return;
+                      submitOverride(
+                        {
+                          doc: 'stat_107_2',
+                          changes: {
+                            present: true,
+                            stamp_status: 'official_company_seal_matched',
+                            rd_amount_raw: val,
+                            unit: '万元',
+                          },
+                        },
+                        `核定统计 107-2 调整口径为 ${val} 万元`,
+                      );
+                    }}
+                    className="shrink-0 rounded-lg bg-[#0F5C55] px-3 py-1.5 text-[11.5px] font-semibold text-white hover:bg-[#0B4640] disabled:cursor-not-allowed disabled:bg-stone-300"
+                  >
+                    提交核定
+                  </button>
+                </div>
+              </div>
+
+              <div className="rounded-xl border border-[#DFDDD6] bg-[#FAF9F6] p-3">
+                <div className="text-[11.5px] font-semibold text-[#1C1917]">
+                  ② 核销企业公章缺失/章型异常
+                </div>
+                <p className="mt-0.5 text-[11px] text-stone-500">
+                  现场核验补盖公章原件后核销签章告警
+                </p>
+                <div className="mt-2.5">
+                  <button
+                    type="button"
+                    disabled={busy || !canCommitOverride}
+                    onClick={() => {
+                      submitOverride(
+                        {
+                          doc: 'application_form',
+                          changes: {
+                            present: true,
+                            stamp_status: 'official_company_seal_matched',
+                            stamp_entity: materials.entity_name,
+                          },
+                        },
+                        '核验申报表已补盖匹配公章',
+                      );
+                      onApplyOverride(
+                        {
+                          doc: 'commitment_letter',
+                          changes: {
+                            present: true,
+                            stamp_status: 'official_company_seal_matched',
+                            stamp_entity: materials.entity_name,
+                          },
+                        },
+                        {
+                          reviewer: reviewerName.trim(),
+                          role: reviewerRole,
+                          basis: legalBasis,
+                          evidenceRef: evidenceFileName || undefined,
+                          summary: `核验承诺书已补盖匹配公章（说明：${rationale.trim()}）`,
+                        },
+                      );
+                    }}
+                    className="w-full rounded-lg bg-[#0F5C55] px-3 py-1.5 text-[11.5px] font-semibold text-white hover:bg-[#0B4640] disabled:cursor-not-allowed disabled:bg-stone-300"
+                  >
+                    确认申报表 & 承诺书公章已补全
+                  </button>
+                </div>
+              </div>
+
+              <div className="rounded-xl border border-[#DFDDD6] bg-[#FAF9F6] p-3">
+                <div className="text-[11.5px] font-semibold text-[#1C1917]">
+                  ③ 核定正式汇算清缴日期
+                </div>
+                <p className="mt-0.5 text-[11px] text-stone-500">
+                  核验电子税务局原始回执后覆写正式申报日
+                </p>
+                <div className="mt-2.5 flex gap-1.5">
+                  <input
+                    type="date"
+                    value={filingFixDate}
+                    onChange={(e) => setFilingFixDate(e.target.value)}
+                    className="w-full rounded-lg border border-[#D6D3CB] bg-white px-2 py-1.5 font-mono text-[11.5px]"
+                  />
+                  <button
+                    type="button"
+                    disabled={busy || !canCommitOverride}
+                    onClick={() =>
+                      submitOverride(
+                        {
+                          doc: 'tax_return_a107012',
+                          changes: {
+                            filing_date: filingFixDate,
+                            filing_event_type: 'annual_settlement_with_rd_deduction',
+                          },
+                        },
+                        `核定正式汇算清缴申报日为 ${filingFixDate}`,
+                      )
+                    }
+                    className="shrink-0 rounded-lg bg-[#0F5C55] px-3 py-1.5 text-[11.5px] font-semibold text-white hover:bg-[#0B4640] disabled:cursor-not-allowed disabled:bg-stone-300"
+                  >
+                    核定
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+        )}
 
         {/* 7-Document Pre-fill Matrix */}
-        <div className="mt-4 overflow-hidden rounded-xl border border-slate-200/80">
+        <div className="mt-4 overflow-hidden rounded-xl border border-[#E7E5DF]">
           <table className="w-full text-left text-[12px]">
-            <thead className="border-b border-slate-200 bg-slate-50 text-[11px] font-semibold text-slate-600">
+            <thead className="border-b border-[#E7E5DF] bg-[#FAF9F6] text-[11px] font-semibold text-stone-600">
               <tr>
                 <th className="px-3.5 py-2">申报要件清单（7项）</th>
                 <th className="px-3.5 py-2">合规要求</th>
@@ -359,47 +586,47 @@ export function HitlChecklistPanel({
                 <th className="px-3.5 py-2">签章 / 关键抽取字段</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-slate-100">
+            <tbody className="divide-y divide-[#F0EEE8]">
               {(Object.keys(DOC_META) as DocKey[]).map((key) => {
                 const doc = materials.docs[key];
                 const present = doc?.present === true;
                 return (
-                  <tr key={key} className="hover:bg-slate-50/70">
-                    <td className="px-3.5 py-2.5 font-medium text-slate-900">
+                  <tr key={key} className="hover:bg-[#FAF9F6]">
+                    <td className="px-3.5 py-2.5 font-medium text-[#1C1917]">
                       {DOC_META[key].name}
                     </td>
-                    <td className="px-3.5 py-2.5 text-slate-500">{DOC_META[key].req}</td>
+                    <td className="px-3.5 py-2.5 text-stone-500">{DOC_META[key].req}</td>
                     <td className="px-3.5 py-2.5">
                       <span
                         className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10.5px] font-semibold ${
                           present
-                            ? 'bg-emerald-50 text-emerald-700'
+                            ? 'bg-[#EEF6F4] text-[#0F5C55]'
                             : 'bg-rose-50 text-rose-700'
                         }`}
                       >
                         {present ? '已提交' : '缺失'}
                       </span>
                     </td>
-                    <td className="px-3.5 py-2.5 text-[11.5px] text-slate-600">
+                    <td className="px-3.5 py-2.5 text-[11.5px] text-stone-600">
                       <div className="flex flex-wrap items-center gap-1.5">
                         {doc?.stamp_status && (
                           <span
                             className={`inline-flex items-center rounded-md px-2 py-0.5 text-[10.5px] font-semibold ring-1 ring-inset ${
                               STAMP_LABELS[doc.stamp_status]?.cls ??
-                              'bg-slate-100 text-slate-600 ring-slate-200'
+                              'bg-stone-100 text-stone-600 ring-stone-200'
                             }`}
                           >
                             {STAMP_LABELS[doc.stamp_status]?.label ?? doc.stamp_status}
                           </span>
                         )}
                         {doc?.rd_amount_raw !== undefined && doc?.rd_amount_raw !== null && (
-                          <span className="rounded-md bg-slate-100 px-2 py-0.5 font-mono text-[11px] font-medium text-slate-700 tabular-nums">
+                          <span className="rounded-md bg-stone-100 px-2 py-0.5 font-mono text-[11px] font-medium text-stone-700 tabular-nums">
                             研发额 {doc.rd_amount_raw.toLocaleString('zh-CN')} {doc.unit ?? '万元'}
                           </span>
                         )}
                         {!doc?.stamp_status &&
                           (doc?.rd_amount_raw === undefined || doc?.rd_amount_raw === null) && (
-                            <span className="text-slate-400">—</span>
+                            <span className="text-stone-400">—</span>
                           )}
                       </div>
                     </td>
@@ -410,19 +637,36 @@ export function HitlChecklistPanel({
           </table>
         </div>
 
-        {/* Audit Trail */}
+        {/* Immutable HITL Audit Trail */}
         {auditLogs.length > 0 && (
-          <div className="mt-3.5 rounded-xl border border-slate-200/80 bg-slate-50/70 p-3">
-            <div className="flex items-center gap-1.5 text-[11px] font-semibold text-slate-700">
-              <History className="h-3.5 w-3.5 text-blue-600" />
-              人工复核操作留痕（HITL Audit Log）
+          <div className="mt-3.5 rounded-xl border border-[#DFDDD6] bg-[#FAF9F6] p-3.5">
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-1.5 text-[11.5px] font-semibold text-[#1C1917]">
+                <History className="h-3.5 w-3.5 text-[#0F5C55]" />
+                人工复核审计留痕（将同步归档至导出的 Word 与 Excel）
+              </div>
+              <span className="font-mono text-[10.5px] text-stone-500">共 {auditLogs.length} 条记录</span>
             </div>
-            <ul className="mt-1.5 space-y-1 text-[11.5px] text-slate-600">
+            <ul className="mt-2 space-y-1.5 text-[11.5px] text-stone-700">
               {auditLogs.map((log, i) => (
-                <li key={i} className="flex items-center gap-2">
-                  <ClipboardCheck className="h-3 w-3 shrink-0 text-emerald-600" />
-                  <span className="font-mono text-[10.5px] text-slate-400">{log.at}</span>
-                  <span>{log.summary}</span>
+                <li
+                  key={i}
+                  className="rounded-lg border border-[#E7E5DF] bg-white px-3 py-2"
+                >
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <span className="inline-flex items-center gap-1.5 font-semibold text-[#0B4640]">
+                      <ClipboardCheck className="h-3.5 w-3.5 text-[#0F5C55]" />
+                      {log.reviewer}（{log.role}）
+                    </span>
+                    <span className="font-mono text-[10.5px] text-stone-400">{log.at}</span>
+                  </div>
+                  <div className="mt-1 text-stone-700">{log.summary}</div>
+                  <div className="mt-1 flex flex-wrap gap-2 text-[10.5px] text-stone-500">
+                    <span>依据：{log.basis}</span>
+                    {log.evidenceRef && (
+                      <span className="font-mono text-[#0F5C55]">佐证：{log.evidenceRef}</span>
+                    )}
+                  </div>
                 </li>
               ))}
             </ul>

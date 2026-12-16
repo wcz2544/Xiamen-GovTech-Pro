@@ -37,7 +37,7 @@ export default function HomePage() {
       : 'LLM接入';
 
   return (
-    <div className="flex h-screen w-full overflow-hidden bg-[#F4F6FA]">
+    <div className="flex h-screen w-full overflow-hidden bg-[#F3F2EE]">
       {/* Left Enterprise Navigation Rail */}
       <AppSidebar
         activeTab={activeTab}

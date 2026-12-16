@@ -35,14 +35,14 @@ export function TopBar({
   onOpenSettings,
 }: TopBarProps) {
   return (
-    <header className="sticky top-0 z-20 flex h-[58px] shrink-0 items-center justify-between gap-4 border-b border-slate-200/85 bg-white/85 px-5 backdrop-blur-md">
+    <header className="sticky top-0 z-20 flex h-[58px] shrink-0 items-center justify-between gap-4 border-b border-[#DFDDD6] bg-white/95 px-5 backdrop-blur-md">
       {/* Left: Title & Region */}
       <div className="flex min-w-0 items-center gap-3">
-        <h1 className="truncate text-[15px] font-semibold tracking-tight text-slate-900">
+        <h1 className="truncate text-[15px] font-semibold tracking-tight text-[#1C1917]">
           {TAB_TITLES[activeTab]}
         </h1>
-        <span className="hidden items-center gap-1 rounded-full bg-slate-100 px-2.5 py-0.5 text-[11px] font-medium text-slate-600 ring-1 ring-inset ring-slate-200/80 sm:inline-flex">
-          <MapPin className="h-3 w-3 text-[#1D4ED8]" />
+        <span className="hidden items-center gap-1 rounded-full bg-[#F3F2EE] px-2.5 py-0.5 text-[11px] font-medium text-stone-700 ring-1 ring-inset ring-[#DFDDD6] sm:inline-flex">
+          <MapPin className="h-3 w-3 text-[#0F5C55]" />
           厦门市 · 翔安区 / 同翔高新城
         </span>
       </div>
@@ -51,7 +51,7 @@ export function TopBar({
       <div className="flex shrink-0 items-center gap-2.5">
         {activeTab === 'policy' && (
           <div
-            className="flex items-center rounded-lg bg-slate-100/90 p-0.5 ring-1 ring-inset ring-slate-200/80"
+            className="flex items-center rounded-lg bg-[#F3F2EE] p-0.5 ring-1 ring-inset ring-[#DFDDD6]"
             title="实时切换策略版本，可在现场对比同一问题在 v1 / v2 / v3 下的输出差异"
           >
             {VERSIONS.map((item) => {
@@ -65,11 +65,11 @@ export function TopBar({
                   className={`inline-flex items-center gap-1 rounded-md px-2.5 py-1 text-[12px] font-semibold transition ${
                     active
                       ? item.id === 'v3'
-                        ? 'bg-[#1D4ED8] text-white shadow-sm'
+                        ? 'bg-[#0F5C55] text-white shadow-sm'
                         : item.id === 'v2'
-                          ? 'bg-sky-600 text-white shadow-sm'
-                          : 'bg-slate-700 text-white shadow-sm'
-                      : 'text-slate-600 hover:text-slate-900'
+                          ? 'bg-[#1F4E5F] text-white shadow-sm'
+                          : 'bg-[#44403C] text-white shadow-sm'
+                      : 'text-stone-600 hover:text-stone-900'
                   }`}
                 >
                   {item.id === 'v3' && <Sparkles className="h-3 w-3" />}
@@ -83,19 +83,19 @@ export function TopBar({
         <button
           type="button"
           onClick={onOpenSettings}
-          className="inline-flex items-center gap-2 rounded-lg border border-slate-200/90 bg-white px-3 py-1.5 text-[12px] font-medium text-slate-700 shadow-sm transition hover:border-blue-300 hover:bg-blue-50/40 hover:text-blue-900"
+          className="inline-flex items-center gap-2 rounded-lg border border-[#D6D3CB] bg-white px-3 py-1.5 text-[12px] font-medium text-[#1C1917] shadow-sm transition hover:border-[#0F5C55] hover:bg-[#EEF6F4] hover:text-[#0B4640]"
         >
           <span
             className={`h-2 w-2 rounded-full ${
               connectionStatus === 'ok'
-                ? 'bg-emerald-500 ring-4 ring-emerald-500/20'
-                : 'bg-amber-500 ring-4 ring-amber-500/20'
+                ? 'bg-emerald-600 ring-4 ring-emerald-500/20'
+                : 'bg-amber-600 ring-4 ring-amber-500/20'
             }`}
           />
-          <span className="max-w-[140px] truncate text-[12px] font-semibold text-slate-700">
+          <span className="max-w-[140px] truncate text-[12px] font-semibold">
             {activeModelLabel}
           </span>
-          <SlidersHorizontal className="h-3.5 w-3.5 text-slate-400" />
+          <SlidersHorizontal className="h-3.5 w-3.5 text-stone-400" />
         </button>
       </div>
     </header>

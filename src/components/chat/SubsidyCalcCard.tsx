@@ -27,23 +27,23 @@ export function SubsidyCalcCard({
   const eligible = calculation.eligible;
 
   return (
-    <div className="my-3 overflow-hidden rounded-xl border border-blue-200/80 bg-white shadow-sm">
+    <div className="my-3 overflow-hidden rounded-xl border border-[#0F5C55]/25 bg-white shadow-sm">
       {/* KPI Header Strip */}
-      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-blue-100 bg-gradient-to-r from-[#EFF6FF] via-white to-[#F0FDFA] px-4 py-3.5">
+      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#DFDDD6] bg-gradient-to-r from-[#EEF6F4] via-white to-[#FAF9F6] px-4 py-3.5">
         <div className="flex items-center gap-2.5">
-          <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-[#1D4ED8] text-white shadow-sm">
+          <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-[#142127] text-[#99F6E4] shadow-sm">
             <Calculator className="h-4.5 w-4.5" />
           </div>
           <div>
             <div className="flex items-center gap-2">
-              <span className="text-[12px] font-semibold text-slate-900">
+              <span className="text-[12px] font-semibold text-[#1C1917]">
                 确定性规则测算明细
               </span>
-              <span className="rounded bg-blue-100/80 px-1.5 py-0.5 text-[10px] font-semibold text-blue-800">
+              <span className="rounded bg-[#EEF6F4] px-1.5 py-0.5 text-[10px] font-semibold text-[#0F5C55] ring-1 ring-[#0F5C55]/20">
                 Tool 校验 · 零心算误差
               </span>
             </div>
-            <p className="mt-0.5 text-[11px] text-slate-500">
+            <p className="mt-0.5 text-[11px] text-stone-500">
               {calculation.district_pending
                 ? '仅统计厦门市级已核验口径，翔安区级另行标注待确认'
                 : '严格依据对应文号公式与上下限规则自动推算'}
@@ -52,19 +52,19 @@ export function SubsidyCalcCard({
         </div>
 
         <div className="text-right">
-          <div className="text-[10px] font-semibold uppercase tracking-wider text-slate-400">
+          <div className="text-[10px] font-semibold uppercase tracking-wider text-stone-400">
             {calculation.district_pending ? '市级已核验预估' : '预估可享金额上限'}
           </div>
           <div className="mt-0.5 flex items-baseline justify-end gap-1">
             {headlineWan !== undefined ? (
               <>
-                <span className="font-mono text-[26px] font-bold leading-none tracking-tight text-[#1E3A8A] tabular-nums">
+                <span className="font-mono text-[26px] font-bold leading-none tracking-tight text-[#0B4640] tabular-nums">
                   {headlineWan}
                 </span>
-                <span className="text-[12px] font-semibold text-slate-600">万元</span>
+                <span className="text-[12px] font-semibold text-stone-600">万元</span>
               </>
             ) : (
-              <span className="text-[14px] font-semibold text-amber-700">待补齐参数 / 核验</span>
+              <span className="text-[14px] font-semibold text-amber-800">待补齐参数 / 核验</span>
             )}
           </div>
         </div>
@@ -121,7 +121,7 @@ export function SubsidyCalcCard({
                 <button
                   type="button"
                   onClick={() => onSelectAnchor(item.anchor_id)}
-                  className="rounded-md bg-blue-50 px-2 py-0.5 font-mono text-[10px] font-medium text-blue-700 ring-1 ring-inset ring-blue-200/80 transition hover:bg-blue-100"
+                  className="rounded-md bg-[#EEF6F4] px-2 py-0.5 font-mono text-[10px] font-medium text-[#0F5C55] ring-1 ring-inset ring-[#0F5C55]/25 transition hover:bg-[#DFEFEA]"
                 >
                   {anchorLabelMap[item.anchor_id] || item.anchor_id}
                 </button>
