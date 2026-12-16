@@ -5,7 +5,6 @@ import {
   BarChart3,
   ChevronLeft,
   ChevronRight,
-  Database,
   FileCheck2,
   Landmark,
   Radio,
@@ -19,8 +18,6 @@ interface AppSidebarProps {
   onSelectTab: (tab: WorkspaceTab) => void;
   collapsed: boolean;
   onToggleCollapse: () => void;
-  policyCount: number;
-  anchorCount: number;
   settings: ClientModelSettings;
   connectionStatus: 'idle' | 'ok' | 'offline';
 }
@@ -49,7 +46,7 @@ const NAV_ITEMS: {
   {
     id: 'eval',
     label: '评测调优实验室',
-    sublabel: '50 题黄金集 · v1→v3',
+    sublabel: '50 题基准集 · v1→v3',
     badge: 'Evals',
     icon: BarChart3,
   },
@@ -60,8 +57,6 @@ export function AppSidebar({
   onSelectTab,
   collapsed,
   onToggleCollapse,
-  policyCount,
-  anchorCount,
   settings,
   connectionStatus,
 }: AppSidebarProps) {
@@ -169,12 +164,6 @@ export function AppSidebar({
         {collapsed ? (
           <div className="flex flex-col items-center gap-2 py-1">
             <span
-              title={`政策快照：${policyCount}份政策 / ${anchorCount}锚点`}
-              className="flex h-8 w-8 items-center justify-center rounded-lg bg-slate-50 text-slate-600 ring-1 ring-slate-200"
-            >
-              <Database className="h-4 w-4" />
-            </span>
-            <span
               title={gatewayText}
               className={`h-2.5 w-2.5 rounded-full ${
                 connectionStatus === 'ok' ? 'bg-emerald-500' : 'bg-amber-500'
@@ -182,7 +171,7 @@ export function AppSidebar({
             />
           </div>
         ) : (
-          <div className="space-y-2.5 rounded-xl border border-slate-200/90 bg-[#F8FAFC] p-3">
+          <div className="space-y-2 rounded-xl border border-slate-200/90 bg-[#F8FAFC] p-3">
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-1.5 text-[11px] font-semibold text-slate-700">
                 <ShieldCheck className="h-3.5 w-3.5 text-[#0F766E]" />
@@ -192,16 +181,10 @@ export function AppSidebar({
                 2026.Q4
               </span>
             </div>
-            <div className="flex items-center justify-between text-[11px] text-slate-500">
-              <span>已同步政策语料</span>
-              <span className="font-mono font-semibold text-slate-800 tabular-nums">
-                {policyCount} 份 / {anchorCount} 锚点
-              </span>
-            </div>
             <div className="border-t border-slate-200/70 pt-2">
               <div className="flex items-center gap-1.5 text-[10px] font-medium text-slate-400">
                 <Radio className="h-3 w-3 text-blue-600" />
-                <span>数据外发透明目的地</span>
+                <span>模型连接状态</span>
               </div>
               <p className="mt-1 truncate font-mono text-[11px] font-medium text-slate-700" title={gatewayText}>
                 {gatewayText}

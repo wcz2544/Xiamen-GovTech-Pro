@@ -207,7 +207,7 @@ export function EvalWorkspace({ settings }: EvalWorkspaceProps) {
               onChange={(e) => setUseLiveModel(e.target.checked)}
               className="rounded border-slate-300 text-blue-600"
             />
-            启用真实 DeepSeek API
+            启用实时 LLM API
           </label>
           <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1.5 text-[11.5px] font-medium text-slate-700">
             <input

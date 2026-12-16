@@ -13,7 +13,7 @@
 ### 2. 多模态申报材料预审与「财税统」三表交叉勾稽 HITL（工作区 2）
 ![材料多模态预审与财税统勾稽](docs/screenshots/workspace2_prereview.png)
 
-### 3. 50 题黄金评测集与 Badcase 调优实验室（工作区 3）
+### 3. 50 题标准基准集与 Badcase 调优实验室（工作区 3）
 ![评测调优实验室](docs/screenshots/workspace3_eval.png)
 
 ---
@@ -28,12 +28,12 @@
 3. **多模态材料预审与「财税统」三表交叉勾稽（HITL 闭环）**
    - 内置 3 套厦门/翔安企业案件包并支持 PDF / 图片 / 文本上传（无外置 Vision 模型时自动启用浏览器 Canvas 红章像素簇预检）。
    - 自动换算元/万元单位、严区分正式汇算清缴日与导出打印日，对**财务专项审计、税务 `A107012`、统计 `107-2`** 执行交叉勾稽；发现差额时以非武断口径预警提示合法调节项，支持人工复核覆写后实时重算全套关联规则并留痕导出报告。
-4. **评测驱动迭代闭环（50 题黄金集 + 硬断言 + 盲评 Judge）**
+4. **评测驱动迭代闭环（50 题基准集 + 硬断言 + 盲评 Judge）**
    - 按 `group_id` 严格切分 **35 题调优集 (`dev`) + 15 题冻结留出集 (`holdout`)**（0 组泄漏），包含 2 道间接 Prompt Injection 红队注入题与 2 道可答防误拒题。
 
 ---
 
-## 真实 DeepSeek 四轮迭代调优实测（50 题黄金集 + 盲评 Judge）
+## 真实 DeepSeek 四轮迭代调优实测（50 题基准集 + 盲评 Judge）
 
 完整复盘见 [`docs/TUNING_REPORT.md`](docs/TUNING_REPORT.md)，原始实测快照保留于 [`data/live_eval_v3_0_before_fix.json`](data/live_eval_v3_0_before_fix.json) 与 [`data/live_eval_v3_1_after_fix.json`](data/live_eval_v3_1_after_fix.json)：
 
@@ -78,5 +78,5 @@ npm run build       # Next.js 15 生产构建
 ## 完整「AI 产品作品集四件套」交付索引
 1. **可运行全栈企业级 Demo + 90 秒演示脚本**：本仓库代码 + [`docs/DEMO_SCRIPT.md`](docs/DEMO_SCRIPT.md)
 2. **定稿版核心 AI PRD（含企业级视觉设计规范）**：[`docs/PRD.md`](docs/PRD.md)
-3. **黄金评测集规范与四轮真实 DeepSeek 调优复盘报告**：[`docs/EVAL_SPEC.md`](docs/EVAL_SPEC.md) · [`data/eval_dataset_v1.json`](data/eval_dataset_v1.json) · [`docs/TUNING_REPORT.md`](docs/TUNING_REPORT.md)
+3. **标准基准集规范与四轮真实 DeepSeek 调优复盘报告**：[`docs/EVAL_SPEC.md`](docs/EVAL_SPEC.md) · [`data/eval_dataset_v1.json`](data/eval_dataset_v1.json) · [`docs/TUNING_REPORT.md`](docs/TUNING_REPORT.md)
 4. **10 页 ToG/ToB 客户汇报方案 PPT**：[`docs/Xiamen_GovTech_Pro_客户汇报方案.pptx`](docs/Xiamen_GovTech_Pro_客户汇报方案.pptx)

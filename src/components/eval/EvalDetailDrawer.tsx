@@ -125,7 +125,7 @@ export function EvalDetailDrawer({
           <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-blue-200/80 bg-blue-50/50 px-4 py-3">
             <div className="text-[12px] text-blue-950">
               <strong className="font-semibold">单题深度验证：</strong>
-              可单独调用 DeepSeek 对本题执行 v1/v2/v3 对比及 4 维盲评打分
+              可单独调用已接入的 LLM 对本题执行 v1/v2/v3 对比及 4 维盲评打分
             </div>
             <button
               type="button"
@@ -140,7 +140,7 @@ export function EvalDetailDrawer({
               ) : (
                 <Play className="h-3.5 w-3.5" />
               )}
-              {hasLiveConfig ? 'DeepSeek + Judge 单题实测' : '单题重新复跑'}
+              {hasLiveConfig ? '实时 LLM + Judge 单题实测' : '单题重新复跑'}
             </button>
           </div>
 

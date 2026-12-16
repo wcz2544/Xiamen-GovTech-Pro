@@ -169,9 +169,9 @@ export function toModelConfig(settings: ClientModelSettings): ModelConfig | unde
 
 export function extractGatewayHost(settings: ClientModelSettings): string {
   if (!settings.enabled) return '纯本地规则（零外发）';
-  if (!settings.apiKey.trim()) return 'DeepSeek 网关 / 本地规则';
+  if (!settings.apiKey.trim()) return '本地引擎（支持自定义 LLM）';
   try {
-    return `${new URL(settings.baseUrl).hostname} · ${settings.chatModel || 'deepseek-chat'}`;
+    return `${new URL(settings.baseUrl).hostname} · ${settings.chatModel || 'LLM'}`;
   } catch {
     return '自定义模型网关';
   }

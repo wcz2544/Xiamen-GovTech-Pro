@@ -300,68 +300,101 @@ export function PolicyReaderPanel({
         </div>
       )}
 
-      {/* TAB 2: Transparent Retrieval Scoring Inspector */}
-      {tab === 'hits' && (
-        <div className="flex-1 overflow-y-auto p-4">
-          {latestHits.length === 0 ? (
-            <div className="flex h-full flex-col items-center justify-center py-12 text-center">
-              <Layers className="h-9 w-9 text-slate-300" />
-              <p className="mt-3 text-[13px] font-medium text-slate-600">暂无本轮检索命中记录</p>
-              <p className="mt-1 text-[12px] text-slate-400">
-                在左侧发起任意政策提问，此处将透明展示 BM25、语义向量与 RRF 融合得分
-              </p>
-            </div>
-          ) : (
-            <div className="space-y-3">
-              <div className="rounded-lg bg-slate-50 px-3 py-2 text-[11px] text-slate-600 ring-1 ring-inset ring-slate-200/70">
-                共召回 <strong className="font-mono text-slate-900">{latestHits.length}</strong> 条候选证据切片；点击任意卡片可立即跳转红头文件定位原文。
+      {/* TAB 2: Transparent Retrieval Scoring Inspector (Sorted High -> Low) */}
+      {tab === 'hits' && (() => {
+        const sortedHits = [...latestHits].sort((a, b) => b.score - a.score);
+        const maxScore = Math.max(...sortedHits.map((h) => h.score), 0.0001);
+        return (
+          <div className="flex-1 overflow-y-auto p-4">
+            {sortedHits.length === 0 ? (
+              <div className="flex h-full flex-col items-center justify-center py-12 text-center">
+                <Layers className="h-9 w-9 text-slate-300" />
+                <p className="mt-3 text-[13px] font-medium text-slate-600">暂无本轮检索命中记录</p>
+                <p className="mt-1 text-[12px] text-slate-400">
+                  在左侧发起任意政策提问，此处将按匹配得分由高到低展示召回依据
+                </p>
               </div>
-              {latestHits.map((hit, idx) => {
-                const maxScore = Math.max(...latestHits.map((h) => h.score), 0.01);
-                const pct = Math.min(100, Math.max(8, Math.round((hit.score / maxScore) * 100)));
-                return (
-                  <div
-                    key={`${hit.chunk_id}-${idx}`}
-                    onClick={() => onSelectAnchor(hit.evidence.anchor_id)}
-                    className="cursor-pointer rounded-xl border border-slate-200/90 bg-white p-3.5 transition hover:border-blue-300 hover:shadow-sm"
-                  >
-                    <div className="flex items-center justify-between gap-2">
-                      <div className="flex items-center gap-2 min-w-0">
-                        <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-md bg-blue-50 font-mono text-[11px] font-bold text-blue-700">
-                          {idx + 1}
-                        </span>
-                        <span className="truncate text-[12px] font-semibold text-slate-900">
-                          {hit.evidence.doc_number} · {hit.evidence.title}
+            ) : (
+              <div className="space-y-3">
+                <div className="flex items-center justify-between rounded-lg bg-slate-50 px-3 py-2 text-[11px] text-slate-600 ring-1 ring-inset ring-slate-200/70">
+                  <span>
+                    共召回 <strong className="font-mono text-slate-900">{sortedHits.length}</strong> 条候选证据（点击跳转红头原文）
+                  </span>
+                  <span className="font-medium text-[#1D4ED8]">按得分由高到低排序 ↓</span>
+                </div>
+                {sortedHits.map((hit, idx) => {
+                  const isTop = idx === 0;
+                  const pct = Math.min(100, Math.max(10, Math.round((hit.score / maxScore) * 100)));
+                  return (
+                    <div
+                      key={`${hit.chunk_id}-${idx}`}
+                      onClick={() => onSelectAnchor(hit.evidence.anchor_id)}
+                      className={`cursor-pointer rounded-xl border p-3.5 transition ${
+                        isTop
+                          ? 'border-blue-400 bg-gradient-to-br from-[#EFF6FF] via-white to-[#F0FDFA]/70 shadow-sm ring-1 ring-blue-200/80 hover:border-blue-500'
+                          : 'border-slate-200/90 bg-white hover:border-blue-300 hover:shadow-sm'
+                      }`}
+                    >
+                      <div className="flex items-center justify-between gap-2">
+                        <div className="flex min-w-0 items-center gap-2">
+                          <span
+                            className={`flex shrink-0 items-center justify-center rounded-md px-1.5 py-0.5 font-mono text-[10.5px] font-bold ${
+                              isTop
+                                ? 'bg-[#1D4ED8] text-white shadow-sm'
+                                : 'bg-slate-100 text-slate-600'
+                            }`}
+                          >
+                            {isTop ? 'TOP 1 · 最高匹配' : `#${idx + 1}`}
+                          </span>
+                          <span
+                            className={`truncate text-[12.5px] font-semibold ${
+                              isTop ? 'text-[#1E3A8A]' : 'text-slate-900'
+                            }`}
+                          >
+                            {hit.evidence.doc_number} · {hit.evidence.title}
+                          </span>
+                        </div>
+                        <span
+                          className={`shrink-0 rounded-md px-2 py-0.5 font-mono text-[11px] font-bold tabular-nums ${
+                            isTop
+                              ? 'bg-[#1D4ED8] text-white'
+                              : 'bg-blue-50 text-blue-700'
+                          }`}
+                        >
+                          {hit.score.toFixed(4)}
                         </span>
                       </div>
-                      <span className="shrink-0 rounded bg-slate-100 px-1.5 py-0.5 font-mono text-[10px] font-medium text-slate-600">
-                        {hit.chunk_type}
-                      </span>
-                    </div>
 
-                    <div className="mt-2.5 flex flex-wrap items-center gap-3 font-mono text-[11px] text-slate-500 tabular-nums">
-                      <span>
-                        RRF 综合分：<strong className="text-blue-700">{hit.score.toFixed(4)}</strong>
-                      </span>
-                      {hit.bm25 !== undefined && <span>BM25: {hit.bm25.toFixed(2)}</span>}
-                      {hit.semantic !== undefined && <span>语义: {hit.semantic.toFixed(3)}</span>}
+                      <div className="mt-2 flex flex-wrap items-center justify-between gap-2 font-mono text-[11px] text-slate-500 tabular-nums">
+                        <div className="flex flex-wrap items-center gap-3">
+                          {hit.bm25 !== undefined && <span>BM25: {hit.bm25.toFixed(2)}</span>}
+                          {hit.semantic !== undefined && <span>语义: {hit.semantic.toFixed(3)}</span>}
+                        </div>
+                        <span className="rounded bg-slate-100 px-1.5 py-0.5 text-[10px] font-medium text-slate-600">
+                          {hit.chunk_type}
+                        </span>
+                      </div>
+                      <div className={`mt-2 w-full overflow-hidden rounded-full bg-slate-100 ${isTop ? 'h-2' : 'h-1.5'}`}>
+                        <div
+                          className={`h-full rounded-full ${
+                            isTop
+                              ? 'bg-gradient-to-r from-[#1E3A8A] via-[#1D4ED8] to-[#0F766E]'
+                              : 'bg-slate-400'
+                          }`}
+                          style={{ width: `${pct}%` }}
+                        />
+                      </div>
+                      <p className={`mt-2 line-clamp-2 text-[12px] leading-relaxed ${isTop ? 'text-slate-800' : 'text-slate-600'}`}>
+                        {hit.excerpt}
+                      </p>
                     </div>
-                    <div className="mt-1.5 h-1.5 w-full overflow-hidden rounded-full bg-slate-100">
-                      <div
-                        className="h-full rounded-full bg-gradient-to-r from-[#1D4ED8] to-[#0F766E]"
-                        style={{ width: `${pct}%` }}
-                      />
-                    </div>
-                    <p className="mt-2 line-clamp-2 text-[12px] leading-relaxed text-slate-600">
-                      {hit.excerpt}
-                    </p>
-                  </div>
-                );
-              })}
-            </div>
-          )}
-        </div>
-      )}
+                  );
+                })}
+              </div>
+            )}
+          </div>
+        );
+      })()}
 
       {/* TAB 3: Four-Dim Annual Batch Rules Matrix */}
       {tab === 'batches' && (

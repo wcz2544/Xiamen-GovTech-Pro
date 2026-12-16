@@ -18,7 +18,6 @@ import type {
   ClientModelSettings,
   PrereviewApiResponse,
   PresetMaterialCase,
-  UserRoleView,
 } from '../types';
 import { toModelConfig } from '../types';
 import { HitlChecklistPanel } from './HitlChecklistPanel';
@@ -26,7 +25,6 @@ import { ReconciliationMatrix } from './ReconciliationMatrix';
 
 interface PrereviewWorkspaceProps {
   settings: ClientModelSettings;
-  roleView: UserRoleView;
 }
 
 const PRESET_BADGES: Record<string, { badge: string; cls: string; desc: string }> = {
@@ -47,7 +45,7 @@ const PRESET_BADGES: Record<string, { badge: string; cls: string; desc: string }
   },
 };
 
-export function PrereviewWorkspace({ settings, roleView }: PrereviewWorkspaceProps) {
+export function PrereviewWorkspace({ settings }: PrereviewWorkspaceProps) {
   const [presets, setPresets] = useState<PresetMaterialCase[]>([]);
   const [activeCaseId, setActiveCaseId] = useState<string>('case-3table-diff');
   const [result, setResult] = useState<PrereviewApiResponse | null>(null);
@@ -211,11 +209,8 @@ export function PrereviewWorkspace({ settings, roleView }: PrereviewWorkspacePro
           ))}
         </div>
 
-        <div className="flex items-center gap-2">
-          <span className="rounded-md bg-slate-100 px-2 py-1 text-[11px] font-medium text-slate-600">
-            {roleView === 'officer' ? '政务窗口预审模式' : '企业自查预检模式'}
-          </span>
-          {(uploadedFileName || customText) && (
+        {(uploadedFileName || customText) && (
+          <div className="flex items-center gap-2">
             <button
               type="button"
               onClick={clearUploadedSession}
@@ -224,8 +219,8 @@ export function PrereviewWorkspace({ settings, roleView }: PrereviewWorkspacePro
               <Trash2 className="h-3 w-3" />
               一键清除本会话上传材料
             </button>
-          )}
-        </div>
+          </div>
+        )}
       </div>
 
       {/* Case Presets + Multi-Modal Uploader Grid */}

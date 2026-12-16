@@ -83,7 +83,7 @@ export function AgentTraceStepper({
               }`}
             >
               <Cpu className="h-2.5 w-2.5" />
-              {runtimeMode === 'live_llm' ? 'DeepSeek 实时联调' : '本地确定性引擎'}
+              {runtimeMode === 'live_llm' ? 'LLM 实时联调' : '本地确定性引擎'}
             </span>
           )}
           {injectionDetected && (

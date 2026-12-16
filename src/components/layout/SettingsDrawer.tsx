@@ -141,9 +141,9 @@ export function SettingsDrawer({
         {/* Header */}
         <div className="flex items-center justify-between border-b border-slate-200 px-6 py-4">
           <div>
-            <h2 className="text-[16px] font-semibold text-slate-900">模型与安全网关配置</h2>
+            <h2 className="text-[16px] font-semibold text-slate-900">LLM 接入与安全网关配置</h2>
             <p className="mt-0.5 text-[12px] text-slate-500">
-              DeepSeek 优先 · 支持 OpenAI 兼容网关及独立盲评裁判 / 视觉模型
+              支持 DeepSeek、通义千问、OpenAI 等兼容网关及独立盲评裁判 / 视觉模型
             </p>
           </div>
           <button
@@ -198,13 +198,10 @@ export function SettingsDrawer({
             </button>
           </div>
 
-          {/* Primary Chat Model (DeepSeek Default) */}
+          {/* Primary Chat Model */}
           <section className="space-y-3 rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
             <div className="flex items-center justify-between">
               <h3 className="text-[13px] font-semibold text-slate-900">1. 主对话与 Critic 模型</h3>
-              <span className="rounded-md bg-blue-50 px-2 py-0.5 text-[10px] font-semibold text-blue-700">
-                DeepSeek 优先
-              </span>
             </div>
 
             <div className="flex flex-wrap gap-1.5">
@@ -426,7 +423,7 @@ export function SettingsDrawer({
           <div className="flex items-start gap-2 rounded-lg bg-amber-50/70 p-3 text-[11px] text-amber-900 ring-1 ring-amber-200/70">
             <ShieldAlert className="mt-0.5 h-3.5 w-3.5 shrink-0 text-amber-700" />
             <span>
-              提示：由于 DeepSeek 官方接口为纯文本模型，内置混合检索默认采用纯 TS 语义向量 + BM25 RRF 融合，无需额外申请 Embedding Key 即可全功能运行。
+              提示：若接入纯文本大模型接口，内置混合检索默认采用本地语义向量 + BM25 RRF 融合，无需额外申请 Embedding Key 即可全功能运行。
             </span>
           </div>
         </div>

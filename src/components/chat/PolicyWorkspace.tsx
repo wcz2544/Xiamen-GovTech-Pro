@@ -1,18 +1,20 @@
 'use client';
 
-import React, { useMemo, useRef, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import {
   AlertCircle,
   ArrowUp,
   BadgeCheck,
   BookOpen,
-  Building2,
+  Compass,
   GitCompareArrows,
   Loader2,
+  MessageSquareText,
   RotateCcw,
   ShieldAlert,
-  ShieldCheck,
   Sparkles,
+  X,
 } from 'lucide-react';
 import { runChatStream } from '../../lib/client/backend';
 import type { CalculationInput, Hit, PolicyDiff, Version } from '../../lib/types';
@@ -21,7 +23,6 @@ import type {
   ChatTurn,
   ClientModelSettings,
   PolicyWithClauses,
-  UserRoleView,
 } from '../types';
 import { toModelConfig } from '../types';
 import { AgentTraceStepper } from './AgentTraceStepper';
@@ -34,7 +35,6 @@ interface PolicyWorkspaceProps {
   batchRules: BatchRule[];
   diffs: PolicyDiff[];
   version: Version;
-  roleView: UserRoleView;
   settings: ClientModelSettings;
 }
 
@@ -49,7 +49,7 @@ const QUICK_SCENARIOS = [
   {
     tag: '缺参交互反问',
     badgeCls: 'bg-teal-50 text-teal-700 ring-teal-200/80',
-    title: '研发投入 650 万触发 Generative UI 补全卡',
+    title: '研发投入 650 万触发企业画像补全卡',
     query: '我们公司在翔安区，今年研发花了650万，帮我算下能领多少钱补贴？',
   },
   {
@@ -67,6 +67,24 @@ const QUICK_SCENARIOS = [
   },
 ];
 
+const GUIDE_STEPS = [
+  {
+    num: '01',
+    title: '直接输入政策咨询或测算问题',
+    desc: '支持高新技术企业（厦科规〔2025〕2号）、专精特新（厦府办规〔2024〕11号）与研发费用补助（厦科规〔2026〕1/2号）查询与补贴测算。',
+  },
+  {
+    num: '02',
+    title: '点击回复文号，右侧定位红头原文',
+    desc: '每条关键结论均附原文锚点，点击文号标签可在右侧红头文件阅读器中高亮原文，也可切到「检索得分」查看按得分降序排列的命中依据。',
+  },
+  {
+    num: '03',
+    title: '按需配置自定义 LLM 与切换策略版本',
+    desc: '顶部支持实时切换 v1 / v2 / v3 对比效果；点击右上角「LLM接入」可随时接入 DeepSeek、通义千问或 OpenAI 等兼容大模型。',
+  },
+];
+
 const ACTION_BADGE: Record<string, { label: string; cls: string }> = {
   answer: { label: '核验结论', cls: 'bg-emerald-50 text-emerald-700 ring-emerald-200' },
   partial_answer: { label: '部分可答 · 严守边界', cls: 'bg-amber-50 text-amber-800 ring-amber-200' },
@@ -79,14 +97,28 @@ export function PolicyWorkspace({
   batchRules,
   diffs,
   version,
-  roleView,
   settings,
 }: PolicyWorkspaceProps) {
   const [turns, setTurns] = useState<ChatTurn[]>([]);
   const [input, setInput] = useState('');
   const [busy, setBusy] = useState(false);
+  const [guideOpen, setGuideOpen] = useState(false);
+  const [mounted, setMounted] = useState(false);
   const [activeAnchorId, setActiveAnchorId] = useState<string | null>(null);
   const scrollEndRef = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    setMounted(true);
+  }, []);
+
+  useEffect(() => {
+    if (!guideOpen) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setGuideOpen(false);
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [guideOpen]);
 
   const anchorLabelMap = useMemo(() => {
     const map: Record<string, string> = {};
@@ -193,101 +225,61 @@ export function PolicyWorkspace({
 
   return (
     <div className="grid h-full min-h-0 grid-cols-1 gap-4 lg:grid-cols-12">
-      {/* Left Pane: Agentic RAG Conversation & Generative UI (56%) */}
+      {/* Left Pane: Clean Dialogue Workspace */}
       <div className="flex min-h-0 flex-col overflow-hidden rounded-2xl border border-slate-200/90 bg-white shadow-card lg:col-span-7">
-        {/* Role Context Subbar */}
+        {/* Consultation Header Bar */}
         <div className="flex items-center justify-between border-b border-slate-200/80 bg-[#FAFBFC] px-4 py-2.5">
-          <div className="flex items-center gap-2 text-[12px]">
+          <div className="flex items-center gap-2 text-[13px]">
             <span className="inline-flex h-6 w-6 items-center justify-center rounded-lg bg-blue-50 text-[#1D4ED8]">
-              {roleView === 'enterprise' ? (
-                <Building2 className="h-3.5 w-3.5" />
-              ) : (
-                <ShieldCheck className="h-3.5 w-3.5 text-[#0F766E]" />
-              )}
+              <MessageSquareText className="h-3.5 w-3.5" />
             </span>
-            <span className="font-semibold text-slate-800">
-              {roleView === 'enterprise'
-                ? '企业经办人智办对话流'
-                : '政务初审窗口核验辅助流'}
-            </span>
-            <span className="hidden rounded bg-slate-100 px-1.5 py-0.5 text-[10px] font-medium text-slate-500 sm:inline">
-              两阶段安全 SSE · 金额过门禁后原子发布
-            </span>
+            <span className="font-semibold text-slate-900">企智办-咨询</span>
           </div>
 
-          {turns.length > 0 && (
+          <div className="flex items-center gap-2">
             <button
               type="button"
-              onClick={() => setTurns([])}
-              className="inline-flex items-center gap-1 rounded-lg px-2 py-1 text-[11px] font-medium text-slate-500 transition hover:bg-slate-100 hover:text-slate-800"
+              onClick={() => setGuideOpen(true)}
+              className="inline-flex items-center gap-1.5 rounded-lg border border-blue-200/90 bg-blue-50/70 px-2.5 py-1 text-[11.5px] font-semibold text-[#1D4ED8] transition hover:border-blue-300 hover:bg-blue-100/70"
             >
-              <RotateCcw className="h-3 w-3" />
-              清空对话
+              <Compass className="h-3.5 w-3.5" />
+              使用引导与示例
             </button>
-          )}
+
+            {turns.length > 0 && (
+              <button
+                type="button"
+                onClick={() => setTurns([])}
+                className="inline-flex items-center gap-1 rounded-lg px-2 py-1 text-[11px] font-medium text-slate-500 transition hover:bg-slate-100 hover:text-slate-800"
+              >
+                <RotateCcw className="h-3 w-3" />
+                清空对话
+              </button>
+            )}
+          </div>
         </div>
 
-        {/* Message Stream / Welcome Hero */}
+        {/* Message Stream / Minimal Blank Conversation Canvas */}
         <div className="flex-1 overflow-y-auto px-5 py-5">
           {turns.length === 0 ? (
-            <div className="gov-hero-grid flex h-full flex-col justify-between rounded-2xl border border-slate-100 p-5">
-              <div>
-                <div className="inline-flex items-center gap-1.5 rounded-full bg-blue-50 px-3 py-1 text-[11px] font-semibold text-[#1D4ED8] ring-1 ring-inset ring-blue-200/80">
-                  <Sparkles className="h-3 w-3" />
-                  厦门市 · 翔安区 / 同翔高新城惠企政策引擎
-                </div>
-                <h2 className="mt-3 text-[21px] font-bold tracking-tight text-slate-900">
-                  让每一笔惠企补贴测算，都句句有红头原文可溯源
-                </h2>
-                <p className="mt-2 max-w-[600px] text-[13px] leading-relaxed text-slate-600">
-                  内置国家级高企（<span className="font-mono text-slate-800">厦科规〔2025〕2号</span>）、专精特新（
-                  <span className="font-mono text-slate-800">厦府办规〔2024〕11号</span>）与研发费用补助（
-                  <span className="font-mono text-slate-800">厦科规〔2026〕1/2号</span> 及历史对照）。点击右侧任意红头文件可随时查阅，或直接发起以下典型场景：
-                </p>
-
-                <div className="mt-4 flex flex-wrap gap-2 text-[11px] font-medium text-slate-600">
-                  {['确定性规则引擎防心算错误', '点击文号右侧高亮原文', '缺参渲染交互式表单卡', 'Prompt 注入与越权拦截'].map(
-                    (item) => (
-                      <span
-                        key={item}
-                        className="inline-flex items-center gap-1 rounded-md bg-white px-2.5 py-1 ring-1 ring-inset ring-slate-200/90"
-                      >
-                        <BadgeCheck className="h-3.5 w-3.5 text-[#0F766E]" />
-                        {item}
-                      </span>
-                    ),
-                  )}
-                </div>
-
-                {/* 4 Curated Quick Scenarios */}
-                <div className="mt-6 grid grid-cols-1 gap-3 sm:grid-cols-2">
-                  {QUICK_SCENARIOS.map((sc) => (
-                    <button
-                      key={sc.title}
-                      type="button"
-                      onClick={() => sendQuery(sc.query)}
-                      className="group flex flex-col justify-between rounded-xl border border-slate-200/90 bg-white p-3.5 text-left shadow-sm transition hover:-translate-y-0.5 hover:border-blue-300 hover:shadow-card-hover"
-                    >
-                      <div>
-                        <span
-                          className={`inline-block rounded-md px-2 py-0.5 text-[10px] font-semibold ring-1 ring-inset ${sc.badgeCls}`}
-                        >
-                          {sc.tag}
-                        </span>
-                        <div className="mt-2 text-[13px] font-semibold text-slate-900 group-hover:text-[#1D4ED8]">
-                          {sc.title}
-                        </div>
-                        <p className="mt-1 line-clamp-2 text-[11.5px] leading-relaxed text-slate-500">
-                          {sc.query}
-                        </p>
-                      </div>
-                      <div className="mt-2.5 flex items-center text-[11px] font-medium text-blue-700 opacity-80 group-hover:opacity-100">
-                        点击立即发起验证 →
-                      </div>
-                    </button>
-                  ))}
-                </div>
+            <div className="flex h-full flex-col items-center justify-center px-6 text-center">
+              <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-slate-50 text-[#1D4ED8] ring-1 ring-slate-200/90">
+                <MessageSquareText className="h-5 w-5" />
               </div>
+              <p className="mt-3.5 text-[14px] font-medium text-slate-700">
+                请输入您的厦门惠企政策或科技补贴测算问题
+              </p>
+              <p className="mt-1 text-[12px] text-slate-400">
+                支持高新技术企业、专精特新与研发费用补助查询，回答自动关联右侧红头文件原文
+              </p>
+              <button
+                type="button"
+                onClick={() => setGuideOpen(true)}
+                className="mt-4 inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-white px-3.5 py-1.5 text-[12px] font-medium text-slate-600 shadow-sm transition hover:border-blue-300 hover:bg-blue-50/50 hover:text-[#1D4ED8]"
+              >
+                <Compass className="h-3.5 w-3.5 text-[#1D4ED8]" />
+                初次使用？查看操作教程与 4 个典型示例 →
+              </button>
             </div>
           ) : (
             <div className="space-y-5">
@@ -306,7 +298,7 @@ export function PolicyWorkspace({
                 ) : (
                   <div key={turn.id} className="animate-fade-up">
                     <div className="rounded-2xl border border-slate-200/90 bg-white p-4 shadow-sm">
-                      {/* Phase 1: Agent Trace Stepper */}
+                      {/* Agent Trace Stepper */}
                       <AgentTraceStepper
                         steps={turn.steps ?? []}
                         version={turn.version}
@@ -324,7 +316,6 @@ export function PolicyWorkspace({
                         </div>
                       )}
 
-                      {/* Loading skeleton before Phase 2 card lands */}
                       {turn.streaming && !turn.card && !turn.slots?.length && (
                         <div className="flex items-center gap-2.5 py-3 text-[12.5px] text-slate-500">
                           <Loader2 className="h-4 w-4 animate-spin text-[#1D4ED8]" />
@@ -332,7 +323,6 @@ export function PolicyWorkspace({
                         </div>
                       )}
 
-                      {/* Phase 2: Atomic Validated Card */}
                       {turn.card && (
                         <div>
                           <div className="mb-2.5 flex flex-wrap items-center justify-between gap-2">
@@ -356,7 +346,6 @@ export function PolicyWorkspace({
                             )}
                           </div>
 
-                          {/* Subsidy Calc KPI Card */}
                           {turn.calculation && turn.card.action !== 'clarify_slots' && (
                             <SubsidyCalcCard
                               calculation={turn.calculation}
@@ -365,7 +354,6 @@ export function PolicyWorkspace({
                             />
                           )}
 
-                          {/* Structured Conclusions */}
                           <div className="space-y-2.5">
                             {turn.card.conclusions.map((claim, idx) => (
                               <div
@@ -398,7 +386,6 @@ export function PolicyWorkspace({
                             ))}
                           </div>
 
-                          {/* Interactive Slot-Filling Card */}
                           {turn.card.action === 'clarify_slots' && turn.card.slots.length > 0 && (
                             <SlotFillCard
                               slots={turn.card.slots}
@@ -408,7 +395,6 @@ export function PolicyWorkspace({
                             />
                           )}
 
-                          {/* Policy Diff Callout */}
                           {turn.diff && turn.diff.length > 0 && (
                             <div className="mt-3 rounded-xl border border-amber-200/80 bg-amber-50/70 p-3 text-[12px] text-amber-950">
                               <div className="flex items-center gap-1.5 font-semibold">
@@ -439,7 +425,6 @@ export function PolicyWorkspace({
                             </div>
                           )}
 
-                          {/* Footer Runtime Provenance */}
                           {turn.runtimeExplanation && (
                             <div className="mt-3 border-t border-slate-100 pt-2 text-[11px] text-slate-400">
                               {turn.runtimeExplanation}
@@ -490,7 +475,7 @@ export function PolicyWorkspace({
         </form>
       </div>
 
-      {/* Right Pane: Digital Red-Header Policy Reader (44%) */}
+      {/* Right Pane: Digital Red-Header Policy Reader */}
       <div className="min-h-0 lg:col-span-5">
         <PolicyReaderPanel
           policies={policies}
@@ -502,6 +487,124 @@ export function PolicyWorkspace({
           onSelectAnchor={setActiveAnchorId}
         />
       </div>
+
+      {/* Dedicated Guide & Example Scenarios Drawer (Portal, Opaque White) */}
+      {guideOpen &&
+        mounted &&
+        createPortal(
+          <div
+            className="fixed inset-0 z-[100] flex justify-end bg-slate-900/45"
+            onClick={(e) => {
+              if (e.target === e.currentTarget) setGuideOpen(false);
+            }}
+          >
+            <div
+              className="flex h-full w-full max-w-[540px] flex-col border-l border-slate-200 bg-white shadow-drawer"
+              role="dialog"
+              aria-modal="true"
+              aria-label="使用引导与典型示例"
+            >
+              <div className="flex items-center justify-between border-b border-slate-200 px-6 py-4">
+                <div className="flex items-center gap-2.5">
+                  <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-blue-50 text-[#1D4ED8]">
+                    <Compass className="h-4 w-4" />
+                  </div>
+                  <div>
+                    <h2 className="text-[15px] font-semibold text-slate-900">使用引导与典型示例</h2>
+                    <p className="text-[11.5px] text-slate-500">
+                      快速上手企智办咨询、红头原文溯源与一键场景验证
+                    </p>
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setGuideOpen(false)}
+                  aria-label="关闭使用引导"
+                  className="flex h-8 w-8 items-center justify-center rounded-lg text-slate-500 hover:bg-slate-100 hover:text-slate-900"
+                >
+                  <X className="h-4 w-4" />
+                </button>
+              </div>
+
+              <div className="flex-1 space-y-5 overflow-y-auto px-6 py-5">
+                {/* 3-Step Quick Guide */}
+                <section className="space-y-2.5">
+                  <div className="flex items-center gap-1.5 text-[12px] font-semibold text-slate-900">
+                    <Sparkles className="h-3.5 w-3.5 text-[#1D4ED8]" />
+                    三步上手指南
+                  </div>
+                  <div className="space-y-2">
+                    {GUIDE_STEPS.map((st) => (
+                      <div
+                        key={st.num}
+                        className="flex items-start gap-3 rounded-xl border border-slate-200/85 bg-[#F8FAFC] p-3.5"
+                      >
+                        <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-md bg-[#1D4ED8] font-mono text-[11px] font-bold text-white">
+                          {st.num}
+                        </span>
+                        <div>
+                          <div className="text-[12.5px] font-semibold text-slate-900">{st.title}</div>
+                          <p className="mt-0.5 text-[11.5px] leading-relaxed text-slate-600">{st.desc}</p>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </section>
+
+                {/* 4 Curated Quick Scenarios */}
+                <section className="space-y-2.5">
+                  <div className="flex items-center justify-between">
+                    <span className="text-[12px] font-semibold text-slate-900">
+                      典型咨询与测算示例（点击立即提问）
+                    </span>
+                    <span className="text-[11px] text-slate-400">共 4 类场景</span>
+                  </div>
+                  <div className="grid grid-cols-1 gap-2.5">
+                    {QUICK_SCENARIOS.map((sc) => (
+                      <button
+                        key={sc.title}
+                        type="button"
+                        onClick={() => {
+                          setGuideOpen(false);
+                          void sendQuery(sc.query);
+                        }}
+                        className="group flex flex-col justify-between rounded-xl border border-slate-200/90 bg-white p-3.5 text-left shadow-sm transition hover:border-blue-300 hover:bg-blue-50/30 hover:shadow-card-hover"
+                      >
+                        <div className="flex items-center justify-between gap-2">
+                          <span
+                            className={`inline-block rounded-md px-2 py-0.5 text-[10px] font-semibold ring-1 ring-inset ${sc.badgeCls}`}
+                          >
+                            {sc.tag}
+                          </span>
+                          <span className="text-[11px] font-medium text-blue-700 opacity-80 group-hover:opacity-100">
+                            一键发起 →
+                          </span>
+                        </div>
+                        <div className="mt-2 text-[13px] font-semibold text-slate-900 group-hover:text-[#1D4ED8]">
+                          {sc.title}
+                        </div>
+                        <p className="mt-1 text-[11.5px] leading-relaxed text-slate-500">
+                          {sc.query}
+                        </p>
+                      </button>
+                    ))}
+                  </div>
+                </section>
+              </div>
+
+              <div className="flex items-center justify-end border-t border-slate-200 bg-slate-50 px-6 py-3">
+                <button
+                  type="button"
+                  onClick={() => setGuideOpen(false)}
+                  className="rounded-lg bg-slate-900 px-4 py-1.5 text-[12px] font-semibold text-white hover:bg-slate-800"
+                >
+                  返回咨询对话
+                </button>
+              </div>
+            </div>
+          </div>,
+          document.body,
+        )}
     </div>
   );
 }

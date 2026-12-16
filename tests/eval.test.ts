@@ -4,7 +4,7 @@ import { runEvaluation, goldenDataset, exportMarkdown } from '../src/lib/eval/ru
 import { hybridRetrieve, keywordRetrieve } from '../src/lib/rag/retriever';
 import { runPolicyPipeline } from '../src/lib/rag/pipeline';
 
-it('黄金锚点完全覆盖，官方与回放的时效不混用', () => {
+it('基准锚点完全覆盖，官方与回放的时效不混用', () => {
   const ids = new Set(goldenDataset.cases.flatMap((row) => [...row.assertions.required_anchors_any_of ?? [],...row.assertions.forbidden_anchors ?? []]));
   expect(ids.size).toBe(25);
   expect([...ids].filter((id) => !allAnchorIds.has(id))).toEqual([]);

@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import type { Version } from '../lib/types';
 import { PolicyWorkspace } from '../components/chat/PolicyWorkspace';
 import { EvalWorkspace } from '../components/eval/EvalWorkspace';
@@ -13,13 +13,11 @@ import {
   DEFAULT_CLIENT_SETTINGS,
   type ClientModelSettings,
   type PoliciesApiResponse,
-  type UserRoleView,
   type WorkspaceTab,
 } from '../components/types';
 
 export default function HomePage() {
   const [activeTab, setActiveTab] = useState<WorkspaceTab>('policy');
-  const [roleView, setRoleView] = useState<UserRoleView>('enterprise');
   const [version, setVersion] = useState<Version>('v3');
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
@@ -33,16 +31,10 @@ export default function HomePage() {
       .catch(() => undefined);
   }, []);
 
-  const anchorCount = useMemo(
-    () => (policyData?.policies ?? []).reduce((sum, p) => sum + p.clauses.length, 0),
-    [policyData],
-  );
-
-  const activeModelLabel = settings.enabled
-    ? settings.apiKey.trim()
-      ? settings.chatModel || 'deepseek-chat'
-      : 'DeepSeek / 本地引擎'
-    : '纯本地规则模式';
+  const activeModelLabel =
+    settings.enabled && settings.apiKey.trim() && settings.chatModel
+      ? `LLM接入 · ${settings.chatModel}`
+      : 'LLM接入';
 
   return (
     <div className="flex h-screen w-full overflow-hidden bg-[#F4F6FA]">
@@ -52,8 +44,6 @@ export default function HomePage() {
         onSelectTab={setActiveTab}
         collapsed={sidebarCollapsed}
         onToggleCollapse={() => setSidebarCollapsed((v) => !v)}
-        policyCount={policyData?.policies.length ?? 9}
-        anchorCount={anchorCount || 30}
         settings={settings}
         connectionStatus={connectionStatus}
       />
@@ -62,8 +52,6 @@ export default function HomePage() {
       <div className="flex min-w-0 flex-1 flex-col overflow-hidden">
         <TopBar
           activeTab={activeTab}
-          roleView={roleView}
-          onChangeRoleView={setRoleView}
           version={version}
           onChangeVersion={setVersion}
           connectionStatus={connectionStatus}
@@ -78,20 +66,17 @@ export default function HomePage() {
               batchRules={policyData?.batch_rules ?? []}
               diffs={policyData?.diffs ?? []}
               version={version}
-              roleView={roleView}
               settings={settings}
             />
           )}
 
-          {activeTab === 'prereview' && (
-            <PrereviewWorkspace settings={settings} roleView={roleView} />
-          )}
+          {activeTab === 'prereview' && <PrereviewWorkspace settings={settings} />}
 
           {activeTab === 'eval' && <EvalWorkspace settings={settings} />}
         </main>
       </div>
 
-      {/* DeepSeek & Multi-Model Security Settings Drawer */}
+      {/* LLM Integration & Security Gateway Settings Drawer */}
       <SettingsDrawer
         open={settingsOpen}
         onClose={() => setSettingsOpen(false)}
