@@ -1,7 +1,8 @@
 'use client';
 
-import React, { useEffect, useState } from 'react';
-import { createPortal } from 'react-dom';
+import React, { useEffect, useRef, useState } from 'react';
+import { Overlay } from '../ui/Overlay';
+import { usePresence } from '../ui/usePresence';
 import {
   CheckCircle2,
   Eye,
@@ -23,6 +24,7 @@ interface SettingsDrawerProps {
   onClose: () => void;
   settings: ClientModelSettings;
   onChange: (next: ClientModelSettings) => void;
+  onBusyChange: (busy: boolean) => void;
   onStatusChange: (status: 'idle' | 'ok' | 'offline') => void;
 }
 
@@ -61,7 +63,9 @@ export function SettingsDrawer({
   settings,
   onChange,
   onStatusChange,
+  onBusyChange,
 }: SettingsDrawerProps) {
+  const inFlightTests = useRef(new Set<keyof typeof tests>());
   const [showKey, setShowKey] = useState(false);
   const [tests, setTests] = useState<Record<'chat' | 'judge' | 'vision' | 'embedding', TestFeedback>>({
     chat: { loading: false },
@@ -70,25 +74,16 @@ export function SettingsDrawer({
     embedding: { loading: false },
   });
 
-  const [mounted, setMounted] = useState(false);
-  useEffect(() => {
-    setMounted(true);
-  }, []);
-
-  useEffect(() => {
-    if (!open) return;
-    const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onClose();
-    };
-    window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
-  }, [open, onClose]);
-
-  if (!open || !mounted) return null;
+  const presence = usePresence(open);
+  const testing = Object.values(tests).some((test) => test.loading);
+  useEffect(() => onBusyChange(testing), [testing, onBusyChange]);
+  useEffect(() => () => onBusyChange(false), [onBusyChange]);
 
   const update = (patch: Partial<ClientModelSettings>) => onChange({ ...settings, ...patch });
 
   async function runTest(role: 'chat' | 'judge' | 'vision' | 'embedding') {
+    if (inFlightTests.current.has(role)) return;
+    inFlightTests.current.add(role);
     setTests((prev) => ({ ...prev, [role]: { loading: true } }));
     try {
       const modelConfig = toModelConfig(settings);
@@ -122,335 +117,329 @@ export function SettingsDrawer({
         ...prev,
         [role]: { loading: false, ok: false, message: '请求服务异常，请确认本地服务已启动' },
       }));
+    } finally {
+      inFlightTests.current.delete(role);
     }
   }
 
-  return createPortal(
-    <div
-      className="fixed inset-0 z-[100] flex justify-end bg-slate-900/45"
-      onClick={(e) => {
-        if (e.target === e.currentTarget) onClose();
-      }}
-    >
-      <div
-        className="flex h-full w-full max-w-[496px] flex-col border-l border-slate-200 bg-white shadow-drawer"
-        role="dialog"
-        aria-modal="true"
-        aria-label="模型与安全网关配置"
-      >
-        {/* Header */}
-        <div className="flex items-center justify-between border-b border-slate-200 px-6 py-4">
+  return (
+    <Overlay presence={presence} kind="drawer" layer="utility" label="模型与安全网关配置" onClose={onClose} panelClassName="max-w-[496px]">
+      {/* Header */}
+      <div className="flex shrink-0 items-center justify-between border-b border-stone-200 px-6 py-4">
+        <div>
+          <h2 className="text-[16px] font-semibold text-stone-900">LLM 接入与安全网关配置</h2>
+          <p className="mt-0.5 text-[12px] text-stone-500">
+            支持 DeepSeek、通义千问、OpenAI 等兼容网关及独立盲评裁判 / 视觉模型
+          </p>
+        </div>
+        <button
+          type="button"
+          onClick={onClose}
+          data-overlay-close
+          aria-label="关闭配置抽屉"
+          className="flex h-8 w-8 items-center justify-center rounded-lg text-stone-500 hover:bg-stone-100 hover:text-stone-900"
+        >
+          <X className="h-4 w-4" />
+        </button>
+      </div>
+
+      {/* Body */}
+      <div className="min-h-0 flex-1 space-y-5 overflow-y-auto overscroll-contain px-6 py-5">
+        {/* Security Banner */}
+        <div className="rounded-xl border border-gov-brand/25 bg-gov-brandSoft/70 p-3.5 text-[12px] leading-relaxed text-gov-brandDeep">
+          <div className="flex items-center gap-1.5 font-semibold text-gov-brandDeep">
+            <Lock className="h-3.5 w-3.5 text-gov-brand" />
+            <span>零泄漏安全边界说明</span>
+          </div>
+          <p className="mt-1 text-stone-700">
+            服务端优先读取 <code className="rounded bg-white px-1 py-0.5 font-mono text-[11px]">.env.local</code>；
+            此处填入的 Key 仅驻留当前浏览器内存并通过请求头转发，不写入代码仓库或日志。白名单域名默认支持
+            DeepSeek、通义千问、硅基流动、OpenAI、OpenRouter。
+          </p>
+        </div>
+
+        {/* Master Switch */}
+        <div className="flex items-center justify-between rounded-xl border border-stone-200 bg-stone-50/70 px-4 py-3">
           <div>
-            <h2 className="text-[16px] font-semibold text-slate-900">LLM 接入与安全网关配置</h2>
-            <p className="mt-0.5 text-[12px] text-slate-500">
-              支持 DeepSeek、通义千问、OpenAI 等兼容网关及独立盲评裁判 / 视觉模型
-            </p>
+            <div className="text-[13px] font-semibold text-stone-900">启用实时大模型联调</div>
+            <div className="text-[11px] text-stone-500">
+              关闭后强制使用本地确定性规则与混合检索（零网络外发）
+            </div>
           </div>
           <button
             type="button"
-            onClick={onClose}
-            aria-label="关闭配置抽屉"
-            className="flex h-8 w-8 items-center justify-center rounded-lg text-slate-500 hover:bg-slate-100 hover:text-slate-900"
-          >
-            <X className="h-4 w-4" />
-          </button>
-        </div>
-
-        {/* Body */}
-        <div className="flex-1 space-y-5 overflow-y-auto px-6 py-5">
-          {/* Security Banner */}
-          <div className="rounded-xl border border-[#0F5C55]/25 bg-[#EEF6F4]/70 p-3.5 text-[12px] leading-relaxed text-[#0B4640]">
-            <div className="flex items-center gap-1.5 font-semibold text-[#0B4640]">
-              <Lock className="h-3.5 w-3.5 text-[#0F5C55]" />
-              <span>零泄漏安全边界说明</span>
-            </div>
-            <p className="mt-1 text-stone-700">
-              服务端优先读取 <code className="rounded bg-white px-1 py-0.5 font-mono text-[11px]">.env.local</code>；
-              此处填入的 Key 仅驻留当前浏览器内存并通过请求头转发，不写入代码仓库或日志。白名单域名默认支持
-              DeepSeek、通义千问、硅基流动、OpenAI、OpenRouter。
-            </p>
-          </div>
-
-          {/* Master Switch */}
-          <div className="flex items-center justify-between rounded-xl border border-slate-200 bg-slate-50/70 px-4 py-3">
-            <div>
-              <div className="text-[13px] font-semibold text-slate-900">启用实时大模型联调</div>
-              <div className="text-[11px] text-slate-500">
-                关闭后强制使用本地确定性规则与混合检索（零网络外发）
-              </div>
-            </div>
-            <button
-              type="button"
-              onClick={() => {
-                const nextEnabled = !settings.enabled;
-                update({ enabled: nextEnabled });
-                if (!nextEnabled) onStatusChange('offline');
-              }}
-              className={`relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full transition-colors ${
-                settings.enabled ? 'bg-[#0F5C55]' : 'bg-stone-300'
-              }`}
-            >
-              <span
-                className={`inline-block h-5 w-5 transform rounded-full bg-white shadow transition mt-0.5 ${
-                  settings.enabled ? 'translate-x-5' : 'translate-x-0.5'
-                }`}
-              />
-            </button>
-          </div>
-
-          {/* Primary Chat Model */}
-          <section className="space-y-3 rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
-            <div className="flex items-center justify-between">
-              <h3 className="text-[13px] font-semibold text-slate-900">1. 主对话与 Critic 模型</h3>
-            </div>
-
-            <div className="flex flex-wrap gap-1.5">
-              {PROVIDER_PRESETS.map((preset) => (
-                <button
-                  key={preset.name}
-                  type="button"
-                  onClick={() =>
-                    update({ baseUrl: preset.baseUrl, chatModel: preset.chatModel })
-                  }
-                  className="rounded-md border border-slate-200 bg-slate-50 px-2 py-1 text-[11px] font-medium text-slate-600 transition hover:border-blue-300 hover:bg-blue-50 hover:text-blue-800"
-                >
-                  {preset.name}
-                </button>
-              ))}
-            </div>
-
-            <div className="space-y-2.5 pt-1">
-              <div>
-                <label className="mb-1 block text-[11px] font-medium text-slate-600">
-                  API Base URL
-                </label>
-                <input
-                  type="text"
-                  value={settings.baseUrl}
-                  onChange={(e) => update({ baseUrl: e.target.value })}
-                  placeholder="https://api.deepseek.com/v1"
-                  className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 font-mono text-[12px] text-slate-800 outline-none transition focus:border-blue-600 focus:ring-2 focus:ring-blue-600/15"
-                />
-              </div>
-
-              <div>
-                <label className="mb-1 block text-[11px] font-medium text-slate-600">
-                  API Key（留空则自动回退读取服务端 .env.local）
-                </label>
-                <div className="relative">
-                  <input
-                    type={showKey ? 'text' : 'password'}
-                    value={settings.apiKey}
-                    onChange={(e) => update({ apiKey: e.target.value })}
-                    placeholder="sk-..."
-                    className="w-full rounded-lg border border-slate-200 bg-white py-2 pl-3 pr-9 font-mono text-[12px] text-slate-800 outline-none transition focus:border-blue-600 focus:ring-2 focus:ring-blue-600/15"
-                  />
-                  <button
-                    type="button"
-                    onClick={() => setShowKey((v) => !v)}
-                    className="absolute right-2.5 top-2.5 text-slate-400 hover:text-slate-600"
-                  >
-                    {showKey ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
-                  </button>
-                </div>
-              </div>
-
-              <div>
-                <label className="mb-1 block text-[11px] font-medium text-slate-600">
-                  对话模型名称
-                </label>
-                <input
-                  type="text"
-                  value={settings.chatModel}
-                  onChange={(e) => update({ chatModel: e.target.value })}
-                  placeholder="deepseek-chat"
-                  className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 font-mono text-[12px] text-slate-800 outline-none transition focus:border-blue-600 focus:ring-2 focus:ring-blue-600/15"
-                />
-              </div>
-
-              <div className="flex items-center justify-between pt-1">
-                <button
-                  type="button"
-                  onClick={() => runTest('chat')}
-                  disabled={tests.chat.loading}
-                  className="inline-flex items-center gap-1.5 rounded-lg bg-[#0F5C55] px-3 py-1.5 text-[12px] font-medium text-white shadow-sm transition hover:bg-[#0B4640] disabled:opacity-60"
-                >
-                  {tests.chat.loading ? (
-                    <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                  ) : (
-                    <PlugZap className="h-3.5 w-3.5" />
-                  )}
-                  测试主模型连通性
-                </button>
-                {tests.chat.message && (
-                  <span
-                    className={`inline-flex items-center gap-1 text-[11px] font-medium ${
-                      tests.chat.ok ? 'text-emerald-700' : 'text-amber-700'
-                    }`}
-                  >
-                    {tests.chat.ok ? (
-                      <CheckCircle2 className="h-3.5 w-3.5 shrink-0" />
-                    ) : (
-                      <XCircle className="h-3.5 w-3.5 shrink-0" />
-                    )}
-                    <span className="max-w-[230px] truncate" title={tests.chat.message}>
-                      {tests.chat.message}
-                    </span>
-                  </span>
-                )}
-              </div>
-            </div>
-          </section>
-
-          {/* Optional Independent Judge Model */}
-          <section className="space-y-3 rounded-xl border border-slate-200 bg-white p-4">
-            <div className="flex items-center justify-between">
-              <div>
-                <h3 className="text-[13px] font-semibold text-slate-900">
-                  2. 独立盲评裁判模型（可选）
-                </h3>
-                <p className="text-[11px] text-slate-500">
-                  跨模型家族盲评防自夸；关闭时默认复用主模型
-                </p>
-              </div>
-              <input
-                type="checkbox"
-                checked={settings.judgeEnabled}
-                onChange={(e) => update({ judgeEnabled: e.target.checked })}
-                className="h-4 w-4 rounded border-slate-300 text-blue-600 focus:ring-blue-500"
-              />
-            </div>
-            {settings.judgeEnabled && (
-              <div className="space-y-2 border-t border-slate-100 pt-3">
-                <input
-                  type="text"
-                  value={settings.judgeBaseUrl}
-                  onChange={(e) => update({ judgeBaseUrl: e.target.value })}
-                  placeholder="Judge Base URL"
-                  className="w-full rounded-lg border border-slate-200 px-3 py-1.5 font-mono text-[12px]"
-                />
-                <input
-                  type="password"
-                  value={settings.judgeApiKey}
-                  onChange={(e) => update({ judgeApiKey: e.target.value })}
-                  placeholder="Judge API Key"
-                  className="w-full rounded-lg border border-slate-200 px-3 py-1.5 font-mono text-[12px]"
-                />
-                <div className="flex gap-2">
-                  <input
-                    type="text"
-                    value={settings.judgeModel}
-                    onChange={(e) => update({ judgeModel: e.target.value })}
-                    placeholder="如 qwen-max / gpt-4o"
-                    className="flex-1 rounded-lg border border-slate-200 px-3 py-1.5 font-mono text-[12px]"
-                  />
-                  <button
-                    type="button"
-                    onClick={() => runTest('judge')}
-                    className="rounded-lg border border-slate-200 px-3 py-1.5 text-[12px] font-medium text-slate-700 hover:bg-slate-50"
-                  >
-                    测试
-                  </button>
-                </div>
-                {tests.judge.message && (
-                  <p className={`text-[11px] ${tests.judge.ok ? 'text-emerald-700' : 'text-amber-700'}`}>
-                    {tests.judge.message}
-                  </p>
-                )}
-              </div>
-            )}
-          </section>
-
-          {/* Optional Vision Model */}
-          <section className="space-y-3 rounded-xl border border-slate-200 bg-white p-4">
-            <div className="flex items-center justify-between">
-              <div>
-                <h3 className="text-[13px] font-semibold text-slate-900">
-                  3. 多模态视觉模型 VLM（可选）
-                </h3>
-                <p className="text-[11px] text-slate-500">
-                  未配置时：图片走浏览器 Canvas 红章预检 + DeepSeek 文本解析
-                </p>
-              </div>
-              <input
-                type="checkbox"
-                checked={settings.visionEnabled}
-                onChange={(e) => update({ visionEnabled: e.target.checked })}
-                className="h-4 w-4 rounded border-slate-300 text-blue-600 focus:ring-blue-500"
-              />
-            </div>
-            {settings.visionEnabled && (
-              <div className="space-y-2 border-t border-slate-100 pt-3">
-                <input
-                  type="text"
-                  value={settings.visionBaseUrl}
-                  onChange={(e) => update({ visionBaseUrl: e.target.value })}
-                  placeholder="如 https://dashscope.aliyuncs.com/compatible-mode/v1"
-                  className="w-full rounded-lg border border-slate-200 px-3 py-1.5 font-mono text-[12px]"
-                />
-                <input
-                  type="password"
-                  value={settings.visionApiKey}
-                  onChange={(e) => update({ visionApiKey: e.target.value })}
-                  placeholder="Vision API Key"
-                  className="w-full rounded-lg border border-slate-200 px-3 py-1.5 font-mono text-[12px]"
-                />
-                <div className="flex gap-2">
-                  <input
-                    type="text"
-                    value={settings.visionModel}
-                    onChange={(e) => update({ visionModel: e.target.value })}
-                    placeholder="如 qwen-vl-max / gpt-4o"
-                    className="flex-1 rounded-lg border border-slate-200 px-3 py-1.5 font-mono text-[12px]"
-                  />
-                  <button
-                    type="button"
-                    onClick={() => runTest('vision')}
-                    className="rounded-lg border border-slate-200 px-3 py-1.5 text-[12px] font-medium text-slate-700 hover:bg-slate-50"
-                  >
-                    测试
-                  </button>
-                </div>
-                {tests.vision.message && (
-                  <p className={`text-[11px] ${tests.vision.ok ? 'text-emerald-700' : 'text-amber-700'}`}>
-                    {tests.vision.message}
-                  </p>
-                )}
-              </div>
-            )}
-          </section>
-
-          <div className="flex items-start gap-2 rounded-lg bg-amber-50/70 p-3 text-[11px] text-amber-900 ring-1 ring-amber-200/70">
-            <ShieldAlert className="mt-0.5 h-3.5 w-3.5 shrink-0 text-amber-700" />
-            <span>
-              提示：若接入纯文本大模型接口，内置混合检索默认采用本地语义向量 + BM25 RRF 融合，无需额外申请 Embedding Key 即可全功能运行。
-            </span>
-          </div>
-        </div>
-
-        {/* Footer */}
-        <div className="flex items-center justify-between border-t border-slate-200 bg-slate-50 px-6 py-3.5">
-          <button
-            type="button"
+            role="switch"
+            aria-checked={settings.enabled}
+            aria-label="启用实时大模型联调"
             onClick={() => {
-              onChange(DEFAULT_CLIENT_SETTINGS);
-              onStatusChange('idle');
+              const nextEnabled = !settings.enabled;
+              update({ enabled: nextEnabled });
+              if (!nextEnabled) onStatusChange('offline');
             }}
-            className="inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-[12px] font-medium text-slate-600 hover:bg-slate-200/70"
+            className={`relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full transition-colors ${
+              settings.enabled ? 'bg-gov-brand' : 'bg-stone-300'
+            }`}
           >
-            <RotateCcw className="h-3.5 w-3.5" />
-            恢复默认
+            <span aria-hidden="true" data-enabled={settings.enabled}
+              className="gov-settings-knob mt-0.5 inline-block h-5 w-5 rounded-full bg-white shadow" />
           </button>
-          <button
-            type="button"
-            onClick={onClose}
-            className="rounded-lg bg-slate-900 px-4 py-1.5 text-[12px] font-semibold text-white transition hover:bg-slate-800"
-          >
-            应用并返回工作台
-          </button>
+        </div>
+
+        {/* Primary Chat Model */}
+        <section className="space-y-3 rounded-xl border border-stone-200 bg-white p-4 shadow-sm">
+          <div className="flex items-center justify-between">
+            <h3 className="text-[13px] font-semibold text-stone-900">1. 主对话与 Critic 模型</h3>
+          </div>
+
+          <div className="flex flex-wrap gap-1.5">
+            {PROVIDER_PRESETS.map((preset) => (
+              <button
+                key={preset.name}
+                type="button"
+                onClick={() =>
+                  update({ baseUrl: preset.baseUrl, chatModel: preset.chatModel })
+                }
+                className="rounded-md border border-stone-200 bg-stone-50 px-2 py-1 text-[11px] font-medium text-stone-600 transition hover:border-gov-brand hover:bg-gov-brandSoft hover:text-gov-brand"
+              >
+                {preset.name}
+              </button>
+            ))}
+          </div>
+
+          <div className="space-y-2.5 pt-1">
+            <div>
+              <label className="mb-1 block text-[11px] font-medium text-stone-600">
+                API Base URL
+              </label>
+              <input
+                type="text"
+                value={settings.baseUrl}
+                onChange={(e) => update({ baseUrl: e.target.value })}
+                placeholder="https://api.deepseek.com/v1"
+                className="w-full rounded-lg border border-stone-200 bg-white px-3 py-2 font-mono text-[12px] text-stone-800 outline-none transition focus:border-gov-brand focus:ring-2 focus:ring-gov-brand/15"
+              />
+            </div>
+
+            <div>
+              <label className="mb-1 block text-[11px] font-medium text-stone-600">
+                API Key（留空则自动回退读取服务端 .env.local）
+              </label>
+              <div className="relative">
+                <input
+                  type={showKey ? 'text' : 'password'}
+                  value={settings.apiKey}
+                  onChange={(e) => update({ apiKey: e.target.value })}
+                  placeholder="sk-..."
+                  className="w-full rounded-lg border border-stone-200 bg-white py-2 pl-3 pr-9 font-mono text-[12px] text-stone-800 outline-none transition focus:border-gov-brand focus:ring-2 focus:ring-gov-brand/15"
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowKey((v) => !v)}
+                  className="absolute right-2.5 top-2.5 text-stone-400 hover:text-stone-600"
+                >
+                  {showKey ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                </button>
+              </div>
+            </div>
+
+            <div>
+              <label className="mb-1 block text-[11px] font-medium text-stone-600">
+                对话模型名称
+              </label>
+              <input
+                type="text"
+                value={settings.chatModel}
+                onChange={(e) => update({ chatModel: e.target.value })}
+                placeholder="deepseek-chat"
+                className="w-full rounded-lg border border-stone-200 bg-white px-3 py-2 font-mono text-[12px] text-stone-800 outline-none transition focus:border-gov-brand focus:ring-2 focus:ring-gov-brand/15"
+              />
+            </div>
+
+            <div className="flex items-center justify-between pt-1">
+              <button
+                type="button"
+                onClick={() => runTest('chat')}
+                disabled={tests.chat.loading}
+                className="inline-flex items-center gap-1.5 rounded-lg bg-gov-brand px-3 py-1.5 text-[12px] font-medium text-white shadow-sm transition hover:bg-gov-brandDeep disabled:opacity-60"
+              >
+                {tests.chat.loading ? (
+                  <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                ) : (
+                  <PlugZap className="h-3.5 w-3.5" />
+                )}
+                测试主模型连通性
+              </button>
+              {tests.chat.message && (
+                <span
+                  className={`inline-flex items-center gap-1 text-[11px] font-medium ${
+                    tests.chat.ok ? 'text-emerald-700' : 'text-amber-700'
+                  }`}
+                >
+                  {tests.chat.ok ? (
+                    <CheckCircle2 className="h-3.5 w-3.5 shrink-0" />
+                  ) : (
+                    <XCircle className="h-3.5 w-3.5 shrink-0" />
+                  )}
+                  <span className="max-w-[230px] truncate" title={tests.chat.message}>
+                    {tests.chat.message}
+                  </span>
+                </span>
+              )}
+            </div>
+          </div>
+        </section>
+
+        {/* Optional Independent Judge Model */}
+        <section className="space-y-3 rounded-xl border border-stone-200 bg-white p-4">
+          <div className="flex items-center justify-between">
+            <div>
+              <h3 className="text-[13px] font-semibold text-stone-900">
+                2. 独立盲评裁判模型（可选）
+              </h3>
+              <p className="text-[11px] text-stone-500">
+                跨模型家族盲评防自夸；关闭时默认复用主模型
+              </p>
+            </div>
+            <input
+              type="checkbox"
+              aria-label="启用独立盲评裁判模型"
+              checked={settings.judgeEnabled}
+              onChange={(e) => update({ judgeEnabled: e.target.checked })}
+              className="h-4 w-4 rounded border-stone-300 accent-gov-brand focus:ring-gov-brand/15"
+            />
+          </div>
+          {settings.judgeEnabled && (
+            <div className="space-y-2 border-t border-stone-100 pt-3">
+              <input
+                type="text"
+                value={settings.judgeBaseUrl}
+                onChange={(e) => update({ judgeBaseUrl: e.target.value })}
+                placeholder="Judge Base URL"
+                className="w-full rounded-lg border border-stone-200 px-3 py-1.5 font-mono text-[12px] focus:border-gov-brand focus:outline-none focus:ring-2 focus:ring-gov-brand/15"
+              />
+              <input
+                type="password"
+                value={settings.judgeApiKey}
+                onChange={(e) => update({ judgeApiKey: e.target.value })}
+                placeholder="Judge API Key"
+                className="w-full rounded-lg border border-stone-200 px-3 py-1.5 font-mono text-[12px] focus:border-gov-brand focus:outline-none focus:ring-2 focus:ring-gov-brand/15"
+              />
+              <div className="flex gap-2">
+                <input
+                  type="text"
+                  value={settings.judgeModel}
+                  onChange={(e) => update({ judgeModel: e.target.value })}
+                  placeholder="如 qwen-max / gpt-4o"
+                  className="flex-1 rounded-lg border border-stone-200 px-3 py-1.5 font-mono text-[12px] focus:border-gov-brand focus:outline-none focus:ring-2 focus:ring-gov-brand/15"
+                />
+                <button
+                  type="button"
+                  onClick={() => runTest('judge')}
+                  disabled={tests.judge.loading}
+                  className="rounded-lg border border-stone-200 px-3 py-1.5 text-[12px] font-medium text-stone-700 hover:bg-gov-brandSoft disabled:opacity-60"
+                >
+                  测试
+                </button>
+              </div>
+              {tests.judge.message && (
+                <p className={`text-[11px] ${tests.judge.ok ? 'text-emerald-700' : 'text-amber-700'}`}>
+                  {tests.judge.message}
+                </p>
+              )}
+            </div>
+          )}
+        </section>
+
+        {/* Optional Vision Model */}
+        <section className="space-y-3 rounded-xl border border-stone-200 bg-white p-4">
+          <div className="flex items-center justify-between">
+            <div>
+              <h3 className="text-[13px] font-semibold text-stone-900">
+                3. 多模态视觉模型 VLM（可选）
+              </h3>
+              <p className="text-[11px] text-stone-500">
+                未配置时：图片走浏览器 Canvas 红章预检 + DeepSeek 文本解析
+              </p>
+            </div>
+            <input
+              type="checkbox"
+              aria-label="启用多模态视觉模型"
+              checked={settings.visionEnabled}
+              onChange={(e) => update({ visionEnabled: e.target.checked })}
+              className="h-4 w-4 rounded border-stone-300 accent-gov-brand focus:ring-gov-brand/15"
+            />
+          </div>
+          {settings.visionEnabled && (
+            <div className="space-y-2 border-t border-stone-100 pt-3">
+              <input
+                type="text"
+                value={settings.visionBaseUrl}
+                onChange={(e) => update({ visionBaseUrl: e.target.value })}
+                placeholder="如 https://dashscope.aliyuncs.com/compatible-mode/v1"
+                className="w-full rounded-lg border border-stone-200 px-3 py-1.5 font-mono text-[12px] focus:border-gov-brand focus:outline-none focus:ring-2 focus:ring-gov-brand/15"
+              />
+              <input
+                type="password"
+                value={settings.visionApiKey}
+                onChange={(e) => update({ visionApiKey: e.target.value })}
+                placeholder="Vision API Key"
+                className="w-full rounded-lg border border-stone-200 px-3 py-1.5 font-mono text-[12px] focus:border-gov-brand focus:outline-none focus:ring-2 focus:ring-gov-brand/15"
+              />
+              <div className="flex gap-2">
+                <input
+                  type="text"
+                  value={settings.visionModel}
+                  onChange={(e) => update({ visionModel: e.target.value })}
+                  placeholder="如 qwen-vl-max / gpt-4o"
+                  className="flex-1 rounded-lg border border-stone-200 px-3 py-1.5 font-mono text-[12px] focus:border-gov-brand focus:outline-none focus:ring-2 focus:ring-gov-brand/15"
+                />
+                <button
+                  type="button"
+                  onClick={() => runTest('vision')}
+                  disabled={tests.vision.loading}
+                  className="rounded-lg border border-stone-200 px-3 py-1.5 text-[12px] font-medium text-stone-700 hover:bg-gov-brandSoft disabled:opacity-60"
+                >
+                  测试
+                </button>
+              </div>
+              {tests.vision.message && (
+                <p className={`text-[11px] ${tests.vision.ok ? 'text-emerald-700' : 'text-amber-700'}`}>
+                  {tests.vision.message}
+                </p>
+              )}
+            </div>
+          )}
+        </section>
+
+        <div className="flex items-start gap-2 rounded-lg bg-amber-50/70 p-3 text-[11px] text-amber-900 ring-1 ring-amber-200/70">
+          <ShieldAlert className="mt-0.5 h-3.5 w-3.5 shrink-0 text-amber-700" />
+          <span>
+            提示：若接入纯文本大模型接口，内置混合检索默认采用本地语义向量 + BM25 RRF 融合，无需额外申请 Embedding Key 即可全功能运行。
+          </span>
         </div>
       </div>
-    </div>,
-    document.body,
+
+      {/* Footer */}
+      <div className="flex shrink-0 items-center justify-between border-t border-stone-200 bg-stone-50 px-6 py-3.5">
+        <button
+          type="button"
+          onClick={() => {
+            onChange(DEFAULT_CLIENT_SETTINGS);
+            onStatusChange('idle');
+          }}
+          className="inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-[12px] font-medium text-stone-600 hover:bg-stone-200/70"
+        >
+          <RotateCcw className="h-3.5 w-3.5" />
+          恢复默认
+        </button>
+        <button
+          type="button"
+          onClick={onClose}
+          className="rounded-lg bg-stone-900 px-4 py-1.5 text-[12px] font-semibold text-white transition hover:bg-stone-800"
+        >
+          应用并返回工作台
+        </button>
+      </div>
+    </Overlay>
   );
 }

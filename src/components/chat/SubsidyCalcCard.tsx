@@ -1,6 +1,6 @@
 'use client';
 
-import React from 'react';
+import React, { useLayoutEffect, useState } from 'react';
 import {
   AlertTriangle,
   BadgeCheck,
@@ -11,35 +11,46 @@ import {
   TrendingUp,
 } from 'lucide-react';
 import type { Calculation } from '../../lib/types';
+import { AnimatedNumber } from '../ui/AnimatedNumber';
+import { useReducedMotion } from '../ui/useReducedMotion';
 
 interface SubsidyCalcCardProps {
   calculation: Calculation;
+  active: boolean;
   onSelectAnchor: (anchorId: string) => void;
   anchorLabelMap: Record<string, string>;
 }
 
 export function SubsidyCalcCard({
   calculation,
+  active,
   onSelectAnchor,
   anchorLabelMap,
 }: SubsidyCalcCardProps) {
+  const reduce = useReducedMotion();
+  const [fadeItems, setFadeItems] = useState(active && !reduce);
+  useLayoutEffect(() => {
+    if (!active || reduce) setFadeItems(false);
+  }, [active, reduce]);
+
   const headlineWan = calculation.amount_wan;
   const eligible = calculation.eligible;
 
   return (
-    <div className="my-3 overflow-hidden rounded-xl border border-[#0F5C55]/25 bg-white shadow-sm">
-      {/* KPI Header Strip */}
-      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#DFDDD6] bg-gradient-to-r from-[#EEF6F4] via-white to-[#FAF9F6] px-4 py-3.5">
+    <div className="my-3 overflow-hidden rounded-2xl border border-[#0E5A53]/25 bg-white shadow-card transition-shadow duration-300 hover:shadow-card-hover">
+      {/* KPI Header Strip with Pine-Jade + Warm Champagne accent */}
+      <div className="relative flex flex-wrap items-center justify-between gap-3 border-b border-[#E7E5DF] bg-gradient-to-r from-[#EEF6F4] via-[#FCFBF8] to-[#F7F1E3]/65 px-4 py-3.5">
+        <span className="absolute inset-x-0 top-0 h-[2px] bg-gradient-to-r from-[#0E5A53] via-[#5EEAD4]/70 to-[#A67C37]/70" />
         <div className="flex items-center gap-2.5">
-          <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-[#142127] text-[#99F6E4] shadow-sm">
+          <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-br from-[#14232B] to-[#0E5A53] text-[#CCFBF1] shadow-sm ring-1 ring-inset ring-white/15">
             <Calculator className="h-4.5 w-4.5" />
           </div>
           <div>
             <div className="flex items-center gap-2">
-              <span className="text-[12px] font-semibold text-[#1C1917]">
+              <span className="text-[12.5px] font-semibold text-[#1C1917]">
                 确定性规则测算明细
               </span>
-              <span className="rounded bg-[#EEF6F4] px-1.5 py-0.5 text-[10px] font-semibold text-[#0F5C55] ring-1 ring-[#0F5C55]/20">
+              <span className="rounded bg-[#EEF6F4] px-1.5 py-0.5 text-[10px] font-semibold text-[#0E5A53] ring-1 ring-[#0E5A53]/20">
                 Tool 校验 · 零心算误差
               </span>
             </div>
@@ -56,11 +67,16 @@ export function SubsidyCalcCard({
             {calculation.district_pending ? '市级已核验预估' : '预估可享金额上限'}
           </div>
           <div className="mt-0.5 flex items-baseline justify-end gap-1">
-            {headlineWan !== undefined ? (
+            {headlineWan != null && Number.isFinite(headlineWan) ? (
               <>
-                <span className="font-mono text-[26px] font-bold leading-none tracking-tight text-[#0B4640] tabular-nums">
-                  {headlineWan}
-                </span>
+                <AnimatedNumber
+                  value={headlineWan}
+                  decimals={Number.isInteger(headlineWan) ? 0 : 2}
+                  durationMs={560}
+                  animateOnMount
+                  active={active}
+                  className="font-mono text-[28px] font-bold leading-none tracking-tight text-[#09403B] tabular-nums"
+                />
                 <span className="text-[12px] font-semibold text-stone-600">万元</span>
               </>
             ) : (
@@ -71,7 +87,7 @@ export function SubsidyCalcCard({
       </div>
 
       {/* Four-Dimension Boundary Pills */}
-      <div className="flex flex-wrap items-center gap-2 border-b border-slate-100 bg-slate-50/60 px-4 py-2 text-[11px]">
+      <div className="flex flex-wrap items-center gap-2 border-b border-stone-100 bg-stone-50/60 px-4 py-2 text-[11px]">
         <span
           className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 font-medium ring-1 ring-inset ${
             eligible === true
@@ -84,8 +100,8 @@ export function SubsidyCalcCard({
           <BadgeCheck className="h-3 w-3" />
           资格判定：{eligible === true ? '符合已核验条件' : eligible === false ? '未达硬门槛' : '待补齐/待核'}
         </span>
-        <span className="inline-flex items-center gap-1 rounded-full bg-slate-100 px-2.5 py-0.5 font-medium text-slate-700 ring-1 ring-inset ring-slate-200">
-          <CalendarClock className="h-3 w-3 text-slate-500" />
+        <span className="inline-flex items-center gap-1 rounded-full bg-stone-100 px-2.5 py-0.5 font-medium text-stone-700 ring-1 ring-inset ring-stone-200">
+          <CalendarClock className="h-3 w-3 text-stone-500" />
           批次状态：以当年度申报通知为准
         </span>
         {calculation.district_pending && (
@@ -101,7 +117,7 @@ export function SubsidyCalcCard({
           </span>
         )}
         {calculation.basis_wan !== undefined && (
-          <span className="inline-flex items-center gap-1 rounded-full bg-white px-2.5 py-0.5 font-mono font-medium text-slate-700 ring-1 ring-inset ring-slate-200 tabular-nums">
+          <span className="inline-flex items-center gap-1 rounded-full bg-white px-2.5 py-0.5 font-mono font-medium text-stone-700 ring-1 ring-inset ring-stone-200 tabular-nums">
             有效测算基数 {calculation.basis_wan} 万元
           </span>
         )}
@@ -109,25 +125,25 @@ export function SubsidyCalcCard({
 
       {/* Itemized Rows */}
       {calculation.items.length > 0 && (
-        <div className="divide-y divide-slate-100 px-4 py-1">
+        <div onAnimationEnd={() => setFadeItems(false)} className={`divide-y divide-stone-100 px-2 py-1 ${fadeItems ? "gov-detail-fade" : ""}`}>
           {calculation.items.map((item, idx) => (
             <div
               key={`${item.anchor_id}-${idx}`}
-              className="flex items-center justify-between gap-3 py-2.5 text-[13px]"
+              className="flex items-center justify-between gap-3 rounded-lg px-2.5 py-2.5 text-[13px] transition-colors hover:bg-[#FAF9F6]"
             >
               <div className="flex flex-wrap items-center gap-2">
-                <CheckCircle2 className="h-4 w-4 shrink-0 text-[#0F766E]" />
-                <span className="font-medium text-slate-800">{item.name}</span>
+                <CheckCircle2 className="h-4 w-4 shrink-0 text-[#0E5A53]" />
+                <span className="font-medium text-stone-800">{item.name}</span>
                 <button
                   type="button"
                   onClick={() => onSelectAnchor(item.anchor_id)}
-                  className="rounded-md bg-[#EEF6F4] px-2 py-0.5 font-mono text-[10px] font-medium text-[#0F5C55] ring-1 ring-inset ring-[#0F5C55]/25 transition hover:bg-[#DFEFEA]"
+                  className="rounded-md bg-[#EEF6F4] px-2 py-0.5 font-mono text-[10px] font-medium text-[#0E5A53] ring-1 ring-inset ring-[#0E5A53]/25 transition-colors hover:bg-[#DFEFEA] active:scale-[0.98]"
                 >
                   {anchorLabelMap[item.anchor_id] || item.anchor_id}
                 </button>
               </div>
-              <span className="shrink-0 font-mono text-[14px] font-semibold text-slate-900 tabular-nums">
-                +{item.amount_wan} 万元
+              <span className="shrink-0 font-mono text-[14px] font-semibold text-[#1C1917] tabular-nums">
+                {Number.isFinite(item.amount_wan) ? `+${item.amount_wan.toFixed(Number.isInteger(item.amount_wan) ? 0 : 2)} 万元` : '—'}
               </span>
             </div>
           ))}

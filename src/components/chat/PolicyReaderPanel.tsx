@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import React, { useLayoutEffect, useMemo, useRef, useState } from 'react';
 import {
   BookOpenText,
   CalendarDays,
@@ -12,11 +12,15 @@ import {
 import type { Hit, PolicyDiff } from '../../lib/types';
 import type { BatchRule, PolicyWithClauses } from '../types';
 
+import { useReducedMotion } from '../ui/useReducedMotion';
+
 interface PolicyReaderPanelProps {
+  active: boolean;
   policies: PolicyWithClauses[];
   batchRules: BatchRule[];
   diffs: PolicyDiff[];
   activeAnchorId: string | null;
+  anchorPulseKey?: number;
   latestHits: Hit[];
   latestDiffs: PolicyDiff[];
   onSelectAnchor: (anchorId: string) => void;
@@ -38,10 +42,12 @@ const PROJECT_NAMES: Record<string, string> = {
 };
 
 export function PolicyReaderPanel({
+  active,
   policies,
   batchRules,
   diffs,
   activeAnchorId,
+  anchorPulseKey = 0,
   latestHits,
   latestDiffs,
   onSelectAnchor,
@@ -50,22 +56,139 @@ export function PolicyReaderPanel({
   const [selectedDocId, setSelectedDocId] = useState<string>('');
   const [showDiffDrawer, setShowDiffDrawer] = useState(false);
   const clauseRefs = useRef<Record<string, HTMLDivElement | null>>({});
+  const paperRef = useRef<HTMLDivElement>(null);
+  const reduce = useReducedMotion();
+  const requestSeq = useRef(0);
+  const observed = useRef<{ id: string; pulse: number } | null>(null);
+  const pending = useRef<{ id: string; docId: string; seq: number; instant: boolean } | null>(null);
+  const cancelScroll = useRef<(() => void) | null>(null);
+  const [request, setRequest] = useState(0);
+  const [landedId, setLandedId] = useState<string | null>(null);
+  const [pulseSeq, setPulseSeq] = useState<number | null>(null);
 
-  // Sync selected policy when activeAnchorId changes
-  useEffect(() => {
-    if (!activeAnchorId) return;
-    const owner = policies.find((p) => p.clauses.some((c) => c.anchor_id === activeAnchorId));
-    if (owner) {
-      setSelectedDocId(owner.doc_version_id);
-      setTab('reader');
-      requestAnimationFrame(() => {
-        const el = clauseRefs.current[activeAnchorId];
-        if (el) {
-          el.scrollIntoView({ behavior: 'smooth', block: 'center' });
-        }
-      });
+  function cancelPlacement() {
+    pending.current = null;
+    cancelScroll.current?.();
+  }
+
+  useLayoutEffect(() => {
+    if (!activeAnchorId) {
+      observed.current = null;
+      pending.current = null;
+      cancelScroll.current?.();
+      setLandedId(null);
+      return;
     }
-  }, [activeAnchorId, policies]);
+    if (observed.current?.id === activeAnchorId && observed.current.pulse === anchorPulseKey) return;
+    pending.current = null;
+    cancelScroll.current?.();
+    const owner = policies.find((policy) => policy.clauses.some((clause) => clause.anchor_id === activeAnchorId));
+    if (!owner) return;
+    observed.current = { id: activeAnchorId, pulse: anchorPulseKey };
+    const seq = ++requestSeq.current;
+    pending.current = { id: activeAnchorId, docId: owner.doc_version_id, seq, instant: !active };
+    setSelectedDocId(owner.doc_version_id);
+    setTab('reader');
+    setRequest(seq);
+  }, [activeAnchorId, anchorPulseKey, policies, active]);
+
+  useLayoutEffect(() => {
+    if (reduce || !active) setPulseSeq(null);
+    if (!active && pending.current) pending.current.instant = true;
+  }, [active, reduce]);
+
+  useLayoutEffect(() => {
+    const target = pending.current;
+    const paper = paperRef.current;
+    const clause = target ? clauseRefs.current[target.id] : null;
+    if (!active || !target || target.seq !== request || tab !== 'reader' || selectedDocId !== target.docId
+      || !paper || !clause || !paper.contains(clause) || !paper.clientHeight) return;
+
+    let frame = 0;
+    let top = 0;
+    let previous = paper.scrollTop;
+    let stableFrames = 0;
+    let started = false;
+    let finished = false;
+    const startedAt = performance.now();
+    const instant = reduce || target.instant;
+
+    function stop() {
+      if (finished) return;
+      finished = true;
+      cancelAnimationFrame(frame);
+      observer?.disconnect();
+      paper!.removeEventListener('scrollend', settle);
+      paper!.removeEventListener('wheel', interrupt);
+      paper!.removeEventListener('touchmove', interrupt);
+      if (cancelScroll.current === stop) cancelScroll.current = null;
+      if (started && Math.abs(paper!.scrollTop - top) > 2) {
+        paper!.scrollTo({ top: paper!.scrollTop, behavior: 'auto' });
+      }
+    }
+
+    function interrupt() {
+      if (pending.current === target) pending.current = null;
+      stop();
+    }
+
+    function settle() {
+      if (!started || finished || pending.current !== target || Math.abs(paper!.scrollTop - top) > 2) return;
+      const rect = clause!.getBoundingClientRect();
+      const boundary = paper!.getBoundingClientRect();
+      if (rect.bottom <= boundary.top || rect.top >= boundary.bottom) return;
+      pending.current = null;
+      stop();
+      setLandedId(target!.id);
+      setPulseSeq(instant ? null : target!.seq);
+    }
+
+    function position() {
+      if (pending.current !== target || finished) return;
+      const boundary = paper!.getBoundingClientRect();
+      const rect = clause!.getBoundingClientRect();
+      const delta = rect.height > paper!.clientHeight
+        ? (clause!.querySelector('h3')?.getBoundingClientRect().top ?? rect.top) - boundary.top - 16
+        : rect.top - boundary.top - (paper!.clientHeight - rect.height) / 2;
+      const next = Math.max(0, Math.min(paper!.scrollTop + delta, paper!.scrollHeight - paper!.clientHeight));
+      if (started && Math.abs(next - top) < 1) return;
+      top = next;
+      started = true;
+      stableFrames = 0;
+      if (instant || Math.abs(paper!.scrollTop - top) <= 2) {
+        paper!.scrollTo({ top, behavior: 'auto' });
+        settle();
+      } else {
+        paper!.scrollTo({ top, behavior: 'smooth' });
+      }
+    }
+
+    function check(now: number) {
+      if (finished || pending.current !== target) return;
+      if (!started) position();
+      if (finished) return;
+      const current = paper!.scrollTop;
+      stableFrames = Math.abs(current - previous) < 1 ? stableFrames + 1 : 0;
+      previous = current;
+      if (stableFrames >= 2 || now - startedAt > 1800) settle();
+      if (finished) return;
+      if (now - startedAt > 1800) interrupt();
+      else frame = requestAnimationFrame(check);
+    }
+
+    const observer = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(() => {
+      if (started) position();
+    });
+    cancelScroll.current = stop;
+    paper.addEventListener('scrollend', settle);
+    paper.addEventListener('wheel', interrupt, { passive: true });
+    paper.addEventListener('touchmove', interrupt, { passive: true });
+    observer?.observe(paper);
+    observer?.observe(clause);
+    if (instant) position();
+    if (!finished) frame = requestAnimationFrame(check);
+    return stop;
+  }, [active, reduce, request, selectedDocId, tab, policies]);
 
   const activePolicy = useMemo(() => {
     if (!policies.length) return null;
@@ -94,10 +217,11 @@ export function PolicyReaderPanel({
               <button
                 key={item.id}
                 type="button"
-                onClick={() => setTab(item.id)}
+                aria-pressed={active}
+                onClick={() => { cancelPlacement(); setTab(item.id); }}
                 className={`inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-md px-2 py-1 text-[11px] font-medium transition ${
                   active
-                    ? 'bg-white text-[#0B4640] shadow-sm'
+                    ? 'bg-white text-gov-brandDeep shadow-sm'
                     : 'text-stone-600 hover:text-stone-900'
                 }`}
               >
@@ -137,11 +261,11 @@ export function PolicyReaderPanel({
                 <button
                   type="button"
                   onClick={() => onSelectAnchor(diff.old_anchor_id)}
-                  className="rounded bg-slate-100 px-1.5 py-0.5 font-mono text-[10px] text-slate-600 line-through hover:bg-slate-200"
+                  className="rounded bg-stone-100 px-1.5 py-0.5 font-mono text-[10px] text-stone-600 line-through hover:bg-stone-200"
                 >
                   旧：{diff.old_anchor_id}
                 </button>
-                <span className="text-slate-400">→</span>
+                <span className="text-stone-400">→</span>
                 <button
                   type="button"
                   onClick={() => onSelectAnchor(diff.new_anchor_id)}
@@ -150,7 +274,7 @@ export function PolicyReaderPanel({
                   新：{diff.new_anchor_id}
                 </button>
               </div>
-              <p className="mt-1.5 text-slate-700 leading-relaxed">{diff.change}</p>
+              <p className="mt-1.5 text-stone-700 leading-relaxed">{diff.change}</p>
             </div>
           ))}
         </div>
@@ -160,12 +284,12 @@ export function PolicyReaderPanel({
       {tab === 'reader' && activePolicy && (
         <div className="flex min-h-0 flex-1 flex-col">
           {/* Policy Selector Ribbon */}
-          <div className="border-b border-slate-100 bg-white px-4 py-2.5">
+          <div className="border-b border-[#ECEAE3] bg-white px-4 py-2.5">
             <select
               value={activePolicy.doc_version_id}
-              onChange={(e) => setSelectedDocId(e.target.value)}
+              onChange={(e) => { cancelPlacement(); setSelectedDocId(e.target.value); }}
               aria-label="切换浏览政策文件"
-              className="w-full rounded-lg border border-slate-200 bg-slate-50/70 px-3 py-1.5 text-[12px] font-medium text-slate-800 outline-none transition focus:border-blue-600 focus:bg-white focus:ring-2 focus:ring-blue-600/15"
+              className="w-full rounded-lg border border-[#D6D3CB] bg-[#FAF9F6] px-3 py-1.5 text-[12px] font-medium text-stone-800 outline-none transition focus:border-gov-brand focus:bg-white focus:ring-2 focus:ring-gov-brand/15"
             >
               {policies.map((p) => (
                 <option key={p.doc_version_id} value={p.doc_version_id}>
@@ -175,15 +299,15 @@ export function PolicyReaderPanel({
             </select>
           </div>
 
-          {/* Red-Header Document Body */}
-          <div className="flex-1 overflow-y-auto px-6 py-5">
+          {/* Red-Header Document Body with Archival Paper Surface */}
+          <div ref={paperRef} className="gov-paper-surface min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 py-5 sm:px-6">
             {/* Official Digital Red-Header Masthead */}
             <div className="mb-5 text-center">
-              <div className="font-serif text-[18px] font-bold tracking-[0.14em] text-[#B91C1C]">
+              <div className="font-serif text-[18px] font-bold tracking-[0.16em] text-[#A82424]">
                 {activePolicy.department}
               </div>
               <div className="mt-2 flex items-center justify-center gap-2.5">
-                <span className="font-mono text-[12px] font-semibold text-slate-700">
+                <span className="font-mono text-[12px] font-semibold text-stone-700">
                   {activePolicy.doc_number}
                 </span>
                 <span
@@ -195,10 +319,10 @@ export function PolicyReaderPanel({
                 </span>
               </div>
               <div className="gov-red-header-rule mt-3" />
-              <h2 className="mt-4 font-serif text-[17px] font-bold leading-snug text-slate-900">
+              <h2 className="mt-4 font-serif text-[17px] font-bold leading-snug text-[#1C1917]">
                 {activePolicy.doc_title}
               </h2>
-              <div className="mt-2 flex flex-wrap items-center justify-center gap-x-4 gap-y-1 text-[11px] text-slate-500">
+              <div className="mt-2 flex flex-wrap items-center justify-center gap-x-4 gap-y-1 text-[11px] text-stone-500">
                 <span>适用区域：{activePolicy.region_scope}</span>
                 {activePolicy.effective_date && (
                   <span className="font-mono tabular-nums">
@@ -215,7 +339,7 @@ export function PolicyReaderPanel({
                     href={activePolicy.source_url}
                     target="_blank"
                     rel="noreferrer"
-                    className="inline-flex items-center gap-1 font-medium text-[#1D4ED8] hover:underline"
+                    className="inline-flex items-center gap-1 font-medium text-gov-brand hover:underline"
                   >
                     官方公开来源
                     <ExternalLink className="h-3 w-3" />
@@ -225,51 +349,54 @@ export function PolicyReaderPanel({
             </div>
 
             {/* Structured Clauses */}
-            <div className="space-y-3.5 pb-6">
+            <div className="gov-clause-list divide-y divide-stone-200/70 pb-6">
               {activePolicy.clauses.map((clause) => {
-                const isActive = activeAnchorId === clause.anchor_id;
+                const isCurrent = landedId === clause.anchor_id;
+                const pulsing = isCurrent && pulseSeq !== null && active && !reduce;
                 return (
-                  <div
-                    key={clause.anchor_id}
-                    ref={(el) => {
-                      clauseRefs.current[clause.anchor_id] = el;
+                  <div key={clause.anchor_id}
+                    ref={(element) => { clauseRefs.current[clause.anchor_id] = element; }}
+                    data-current={isCurrent} data-pulse={pulsing}
+                    className="gov-clause relative py-5 pl-5 pr-2"
+                    onClick={() => {
+                      if (!window.getSelection()?.toString()) onSelectAnchor(clause.anchor_id);
                     }}
-                    onClick={() => onSelectAnchor(clause.anchor_id)}
-                    className={`cursor-pointer rounded-xl border p-4 transition-all duration-300 ${
-                      isActive
-                        ? 'clause-active-highlight animate-spotlight'
-                        : 'border-slate-200/80 bg-[#FCFDFE] hover:border-slate-300 hover:bg-white'
-                    }`}
                   >
-                    <div className="flex flex-wrap items-center justify-between gap-2">
-                      <div className="flex items-center gap-2">
-                        <span className="rounded bg-slate-100 px-1.5 py-0.5 text-[10px] font-semibold text-slate-600">
-                          {clause.section_path}
-                        </span>
-                        <h3 className="text-[13px] font-semibold text-slate-900">
-                          {clause.title}
-                        </h3>
+                    {isCurrent && (
+                      <div key={pulseSeq ?? 'settled'} data-pulse={pulsing} aria-hidden="true"
+                        className="gov-clause-decoration pointer-events-none absolute inset-0">
+                        <span className="gov-clause-mark absolute bottom-3.5 left-1 top-3.5 w-[3px]" />
                       </div>
-                      <div className="flex items-center gap-1.5">
-                        {isActive && (
-                          <span className="rounded-full bg-amber-500 px-2 py-0.5 text-[10px] font-semibold text-white shadow-sm">
-                            当前引用命中
+                    )}
+                    <div className="relative">
+                      <div className="flex flex-wrap items-start justify-between gap-2">
+                        <div className="flex min-w-0 items-start gap-2">
+                          <span className="shrink-0 rounded bg-stone-100 px-1.5 py-0.5 text-[10px] font-semibold text-stone-600">
+                            {clause.section_path}
                           </span>
-                        )}
-                        <span className="font-mono text-[10px] text-slate-400">
-                          {clause.anchor_id}
-                        </span>
+                          <h3 className="text-[13px] font-semibold text-gov-ink">
+                            <button type="button" aria-current={isCurrent ? 'true' : undefined}
+                              className="text-left hover:text-gov-brand focus-visible:outline-gov-brand"
+                              onClick={(event) => { event.stopPropagation(); onSelectAnchor(clause.anchor_id); }}>
+                              {clause.title}
+                            </button>
+                          </h3>
+                        </div>
+                        <div className="flex shrink-0 items-center gap-1.5">
+                          <span aria-hidden={!isCurrent} className={`gov-clause-note w-[78px] whitespace-nowrap text-right text-[10px] font-semibold text-[#7A561B] ${isCurrent ? '' : 'invisible'}`}>
+                            [当前引用命中]
+                          </span>
+                          <span className="font-mono text-[10px] text-stone-500">{clause.anchor_id}</span>
+                        </div>
                       </div>
-                    </div>
-
-                    <p className="mt-2.5 text-[13.5px] leading-[1.82] text-slate-700">
+                    <p className="mt-2.5 text-[13.5px] leading-[1.82] text-stone-700">
                       {clause.text}
                     </p>
 
                     {clause.table_rows && clause.table_rows.length > 0 && (
-                      <div className="mt-3 overflow-x-auto rounded-lg border border-slate-200/80 bg-white">
+                      <div className="mt-3 overflow-x-auto rounded-lg border border-stone-200/80 bg-white">
                         <table className="w-full text-left text-[12px]">
-                          <thead className="border-b border-slate-200 bg-slate-50 text-[11px] font-semibold text-slate-600">
+                          <thead className="border-b border-stone-200 bg-stone-50 text-[11px] font-semibold text-stone-600">
                             <tr>
                               {Object.keys(clause.table_rows[0]).map((col) => (
                                 <th key={col} className="px-3 py-1.5">
@@ -278,11 +405,11 @@ export function PolicyReaderPanel({
                               ))}
                             </tr>
                           </thead>
-                          <tbody className="divide-y divide-slate-100 tabular-nums">
+                          <tbody className="divide-y divide-stone-100 tabular-nums">
                             {clause.table_rows.map((row, idx) => (
-                              <tr key={idx} className="hover:bg-slate-50/70">
+                              <tr key={idx} className="hover:bg-stone-50/70">
                                 {Object.keys(clause.table_rows![0]).map((col) => (
-                                  <td key={col} className="px-3 py-1.5 font-medium text-slate-700">
+                                  <td key={col} className="px-3 py-1.5 font-medium text-stone-700">
                                     {row[col] ?? '—'}
                                   </td>
                                 ))}
@@ -292,6 +419,7 @@ export function PolicyReaderPanel({
                         </table>
                       </div>
                     )}
+                    </div>
                   </div>
                 );
               })}
@@ -308,19 +436,19 @@ export function PolicyReaderPanel({
           <div className="flex-1 overflow-y-auto p-4">
             {sortedHits.length === 0 ? (
               <div className="flex h-full flex-col items-center justify-center py-12 text-center">
-                <Layers className="h-9 w-9 text-slate-300" />
-                <p className="mt-3 text-[13px] font-medium text-slate-600">暂无本轮检索命中记录</p>
-                <p className="mt-1 text-[12px] text-slate-400">
+                <Layers className="h-9 w-9 text-stone-300" />
+                <p className="mt-3 text-[13px] font-medium text-stone-600">暂无本轮检索命中记录</p>
+                <p className="mt-1 text-[12px] text-stone-400">
                   在左侧发起任意政策提问，此处将按匹配得分由高到低展示召回依据
                 </p>
               </div>
             ) : (
               <div className="space-y-3">
-                <div className="flex items-center justify-between rounded-lg bg-slate-50 px-3 py-2 text-[11px] text-slate-600 ring-1 ring-inset ring-slate-200/70">
+                <div className="flex items-center justify-between rounded-lg bg-stone-50 px-3 py-2 text-[11px] text-stone-600 ring-1 ring-inset ring-stone-200/70">
                   <span>
-                    共召回 <strong className="font-mono text-slate-900">{sortedHits.length}</strong> 条候选证据（点击跳转红头原文）
+                    共召回 <strong className="font-mono text-stone-900">{sortedHits.length}</strong> 条候选证据（点击跳转红头原文）
                   </span>
-                  <span className="font-medium text-[#0F5C55]">按得分由高到低排序 ↓</span>
+                  <span className="font-medium text-gov-brand">按得分由高到低排序 ↓</span>
                 </div>
                 {sortedHits.map((hit, idx) => {
                   const isTop = idx === 0;
@@ -331,8 +459,8 @@ export function PolicyReaderPanel({
                       onClick={() => onSelectAnchor(hit.evidence.anchor_id)}
                       className={`cursor-pointer rounded-xl border p-3.5 transition ${
                         isTop
-                          ? 'border-[#0F5C55] bg-gradient-to-br from-[#EEF6F4] via-white to-[#FAF9F6] shadow-sm ring-1 ring-[#0F5C55]/20 hover:border-[#0B4640]'
-                          : 'border-[#DFDDD6] bg-white hover:border-[#0F5C55]/60 hover:shadow-sm'
+                          ? 'border-gov-brand bg-gradient-to-br from-[#EEF6F4] via-white to-[#FAF9F6] shadow-sm ring-1 ring-gov-brand/20 hover:border-gov-brandDeep'
+                          : 'border-[#DFDDD6] bg-white hover:border-gov-brand/60 hover:shadow-sm'
                       }`}
                     >
                       <div className="flex items-center justify-between gap-2">
@@ -340,7 +468,7 @@ export function PolicyReaderPanel({
                           <span
                             className={`flex shrink-0 items-center justify-center rounded-md px-1.5 py-0.5 font-mono text-[10.5px] font-bold ${
                               isTop
-                                ? 'bg-[#0F5C55] text-white shadow-sm'
+                                ? 'bg-gov-brand text-white shadow-sm'
                                 : 'bg-stone-100 text-stone-600'
                             }`}
                           >
@@ -348,7 +476,7 @@ export function PolicyReaderPanel({
                           </span>
                           <span
                             className={`truncate text-[12.5px] font-semibold ${
-                              isTop ? 'text-[#0B4640]' : 'text-[#1C1917]'
+                              isTop ? 'text-gov-brandDeep' : 'text-[#1C1917]'
                             }`}
                           >
                             {hit.evidence.doc_number} · {hit.evidence.title}
@@ -357,8 +485,8 @@ export function PolicyReaderPanel({
                         <span
                           className={`shrink-0 rounded-md px-2 py-0.5 font-mono text-[11px] font-bold tabular-nums ${
                             isTop
-                              ? 'bg-[#142127] text-[#99F6E4]'
-                              : 'bg-[#EEF6F4] text-[#0F5C55]'
+                              ? 'bg-gov-sidebar text-[#99F6E4]'
+                              : 'bg-[#EEF6F4] text-gov-brand'
                           }`}
                         >
                           {hit.score.toFixed(4)}
@@ -378,13 +506,13 @@ export function PolicyReaderPanel({
                         <div
                           className={`h-full rounded-full ${
                             isTop
-                              ? 'bg-gradient-to-r from-[#142127] via-[#0F5C55] to-[#0D9488]'
+                              ? 'bg-gradient-to-r from-gov-sidebar via-gov-brand to-[#0D9488]'
                               : 'bg-stone-400'
                           }`}
                           style={{ width: `${pct}%` }}
                         />
                       </div>
-                      <p className={`mt-2 line-clamp-2 text-[12px] leading-relaxed ${isTop ? 'text-slate-800' : 'text-slate-600'}`}>
+                      <p className={`mt-2 line-clamp-2 text-[12px] leading-relaxed ${isTop ? 'text-stone-800' : 'text-stone-600'}`}>
                         {hit.excerpt}
                       </p>
                     </div>
@@ -396,42 +524,42 @@ export function PolicyReaderPanel({
         );
       })()}
 
-      {/* TAB 3: Four-Dim Annual Batch Rules Matrix */}
+      {/* TAB 3: Annual Batch Rules Matrix */}
       {tab === 'batches' && (
         <div className="flex-1 overflow-y-auto p-4 space-y-3">
-          <div className="rounded-xl border border-blue-200/70 bg-blue-50/50 p-3 text-[12px] text-blue-950">
-            <strong>四维业务边界原则：</strong>「政策文件现行有效」≠「当年受理批次已开放」。下表按项目与会计年度独立管控受理状态与官方入口。
+          <div className="rounded-xl border border-gov-brand/20 bg-[#EEF6F4]/70 p-3 text-[12px] text-gov-brandDeep">
+            「政策文件现行有效」≠「当年受理批次已开放」。下表按项目与会计年度独立管控受理状态与官方入口。
           </div>
           {batchRules.map((rule, idx) => {
             const isClosed = rule.batch_window_status === 'closed';
             return (
               <div
                 key={`${rule.project}-${rule.applicable_year}-${idx}`}
-                className="rounded-xl border border-slate-200/90 bg-white p-3.5 shadow-sm"
+                className="rounded-xl border border-stone-200/90 bg-white p-3.5 shadow-sm"
               >
                 <div className="flex items-center justify-between gap-2">
                   <div className="flex items-center gap-2">
-                    <span className="font-mono text-[11px] font-bold text-[#1D4ED8] tabular-nums">
+                    <span className="font-mono text-[11px] font-bold text-gov-brand tabular-nums">
                       {rule.applicable_year} 年度
                     </span>
-                    <span className="text-[13px] font-semibold text-slate-900">
+                    <span className="text-[13px] font-semibold text-stone-900">
                       {PROJECT_NAMES[rule.project] ?? rule.project}
                     </span>
                   </div>
                   <span
                     className={`rounded-full px-2 py-0.5 text-[10px] font-semibold ring-1 ring-inset ${
                       isClosed
-                        ? 'bg-slate-100 text-slate-600 ring-slate-200'
+                        ? 'bg-stone-100 text-stone-600 ring-stone-200'
                         : 'bg-amber-50 text-amber-800 ring-amber-200'
                     }`}
                   >
                     {isClosed ? '历史批次已关闭' : '以年度通知为准'}
                   </span>
                 </div>
-                <p className="mt-2 text-[12px] leading-relaxed text-slate-600">{rule.rule}</p>
-                <div className="mt-2.5 flex flex-wrap items-center gap-3 border-t border-slate-100 pt-2 text-[11px] text-slate-500">
+                <p className="mt-2 text-[12px] leading-relaxed text-stone-600">{rule.rule}</p>
+                <div className="mt-2.5 flex flex-wrap items-center gap-3 border-t border-stone-100 pt-2 text-[11px] text-stone-500">
                   <span>
-                    官方入口：<strong className="text-slate-700">{rule.portal}</strong>
+                    官方入口：<strong className="text-stone-700">{rule.portal}</strong>
                   </span>
                   {rule.filing_cutoff && (
                     <span className="font-mono tabular-nums">税务截点：{rule.filing_cutoff}</span>

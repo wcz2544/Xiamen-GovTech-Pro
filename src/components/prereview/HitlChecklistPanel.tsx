@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useRef, useState } from 'react';
+import React, { useId, useRef, useState } from 'react';
 import {
   AlertCircle,
   CheckCircle2,
@@ -47,7 +47,7 @@ const DOC_META: Record<DocKey, { name: string; req: string }> = {
 const STAMP_LABELS: Record<string, { label: string; cls: string }> = {
   official_company_seal_matched: {
     label: '企业公章匹配',
-    cls: 'bg-[#EEF6F4] text-[#0F5C55] ring-[#0F5C55]/25',
+    cls: 'bg-[#EEF6F4] text-gov-brand ring-gov-brand/25',
   },
   missing_seal: {
     label: '漏盖企业公章',
@@ -90,6 +90,9 @@ export function HitlChecklistPanel({
 }: HitlChecklistPanelProps) {
   // Governance Gate 1: Reviewer Authorization
   const [unlocked, setUnlocked] = useState(false);
+  const authTrigger = useRef<HTMLButtonElement>(null);
+  const actionsId = useId();
+  const authId = useId();
   const [showAuthBox, setShowAuthBox] = useState(false);
   const [reviewerName, setReviewerName] = useState('');
   const [reviewerRole, setReviewerRole] = useState('窗口初审员');
@@ -141,7 +144,7 @@ export function HitlChecklistPanel({
               <span
                 className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-[12px] font-semibold ring-1 ring-inset ${
                   review.action === 'review_pass'
-                    ? 'bg-[#EEF6F4] text-[#0F5C55] ring-[#0F5C55]/25'
+                    ? 'bg-[#EEF6F4] text-gov-brand ring-gov-brand/25'
                     : review.action === 'review_reject'
                       ? 'bg-rose-50 text-rose-700 ring-rose-200'
                       : 'bg-amber-50 text-amber-900 ring-amber-300'
@@ -177,7 +180,7 @@ export function HitlChecklistPanel({
               type="button"
               disabled={exporting}
               onClick={() => void handleExportZip()}
-              className="inline-flex items-center gap-1.5 rounded-lg bg-[#0F5C55] px-3.5 py-1.5 text-[12px] font-semibold text-white shadow-sm transition hover:bg-[#0B4640] disabled:opacity-60"
+              className="inline-flex items-center gap-1.5 rounded-lg bg-gov-brand px-3.5 py-1.5 text-[12px] font-semibold text-white shadow-sm transition hover:bg-gov-brandDeep disabled:opacity-60"
               title="打包下载 Word 预审意见书 (.docx) + Excel 财税统勾稽明细 (.xlsx)"
             >
               {exporting ? (
@@ -239,22 +242,16 @@ export function HitlChecklistPanel({
       <div className="rounded-2xl border border-[#DFDDD6] bg-white p-5 shadow-card">
         <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#E7E5DF] pb-3">
           <div className="flex items-center gap-2">
-            {unlocked ? (
-              <Unlock className="h-4 w-4 text-[#0F5C55]" />
-            ) : (
-              <Lock className="h-4 w-4 text-amber-700" />
-            )}
             <h4 className="text-[13.5px] font-semibold text-[#1C1917]">
               人机协同（HITL）人工复核覆写与合规留痕
             </h4>
-            <span
-              className={`rounded-full px-2.5 py-0.5 text-[10.5px] font-semibold ring-1 ring-inset ${
-                unlocked
-                  ? 'bg-[#EEF6F4] text-[#0F5C55] ring-[#0F5C55]/25'
-                  : 'bg-stone-100 text-stone-600 ring-stone-200'
-              }`}
-            >
-              {unlocked ? `已授权：${reviewerName}（${reviewerRole}）` : '只读锁定 · 需授权解锁'}
+            <span data-unlocked={unlocked} className={`gov-hitl-state inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[10.5px] font-semibold ring-1 ring-inset ${unlocked
+              ? 'bg-gov-brandSoft text-gov-brandDeep ring-gov-brand/25'
+              : 'bg-stone-50 text-stone-600 ring-stone-200'}`}>
+              <span className="inline-flex w-3.5 shrink-0 justify-center">
+                {unlocked ? <Unlock className="gov-mark-in h-3.5 w-3.5" /> : <Lock className="h-3.5 w-3.5" />}
+              </span>
+              {unlocked ? `已授权复核 · ${reviewerName.trim()}（${reviewerRole}）` : '只读锁定'}
             </span>
           </div>
 
@@ -269,30 +266,26 @@ export function HitlChecklistPanel({
                 撤销覆写 ({overrides.length})
               </button>
             )}
-            {unlocked ? (
-              <button
-                type="button"
-                onClick={() => setUnlocked(false)}
-                className="inline-flex items-center gap-1 rounded-lg border border-[#D6D3CB] bg-white px-2.5 py-1 text-[11.5px] font-medium text-stone-700 hover:bg-[#FAF9F6]"
-              >
-                <Lock className="h-3 w-3" />
-                重新锁定
-              </button>
-            ) : (
-              <button
-                type="button"
-                onClick={() => setShowAuthBox((v) => !v)}
-                className="inline-flex items-center gap-1.5 rounded-lg bg-[#142127] px-3 py-1.5 text-[11.5px] font-semibold text-white transition hover:bg-[#1E313A]"
-              >
-                <ShieldCheck className="h-3.5 w-3.5 text-teal-300" />
-                申请解锁复核权限
-              </button>
-            )}
+            <button type="button" ref={authTrigger}
+              aria-controls={unlocked ? actionsId : authId} aria-expanded={unlocked || showAuthBox}
+              onClick={() => {
+                if (unlocked) {
+                  authTrigger.current?.focus({ preventScroll: true });
+                  setUnlocked(false);
+                } else setShowAuthBox((value) => !value);
+              }}
+              className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-[11.5px] font-semibold transition-colors ${unlocked
+                ? 'border border-gov-border bg-white text-stone-700 hover:bg-gov-paper'
+                : 'bg-gov-sidebar text-white hover:bg-gov-brandDeep'}`}>
+              {unlocked ? <Lock className="h-3.5 w-3.5" /> : <ShieldCheck className="h-3.5 w-3.5 text-teal-300" />}
+              {unlocked ? '重新锁定' : '申请解锁复核权限'}
+            </button>
           </div>
         </div>
 
         {/* Locked Notice or Authorization Gate Form */}
-        {!unlocked && (
+        <div data-expanded={!unlocked} inert={unlocked} aria-hidden={unlocked} className="gov-accordion gov-hitl-fold">
+          <div>
           <div className="mt-3.5 rounded-xl border border-[#E7E5DF] bg-[#FAF9F6] p-4">
             <div className="flex items-start gap-2.5 text-[12px] text-stone-700">
               <Lock className="mt-0.5 h-4 w-4 shrink-0 text-amber-700" />
@@ -304,8 +297,10 @@ export function HitlChecklistPanel({
               </div>
             </div>
 
-            {showAuthBox && (
-              <div className="mt-4 space-y-3 border-t border-[#E7E5DF] pt-3.5">
+            <div id={authId} data-expanded={!unlocked && showAuthBox} inert={unlocked || !showAuthBox}
+              aria-hidden={unlocked || !showAuthBox} className="gov-accordion gov-hitl-fold">
+              <div>
+              <fieldset disabled={unlocked || !showAuthBox} className="mt-4 min-w-0 space-y-3 border-t border-[#E7E5DF] pt-3.5">
                 <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                   <div>
                     <label className="mb-1 block text-[11px] font-semibold text-stone-700">
@@ -316,7 +311,7 @@ export function HitlChecklistPanel({
                       value={reviewerName}
                       onChange={(e) => setReviewerName(e.target.value)}
                       placeholder="例如：张明 · XM-XA-018"
-                      className="w-full rounded-lg border border-[#D6D3CB] bg-white px-3 py-1.5 text-[12.5px] text-[#1C1917] outline-none focus:border-[#0F5C55] focus:ring-2 focus:ring-[#0F5C55]/15"
+                      className="w-full rounded-lg border border-[#D6D3CB] bg-white px-3 py-1.5 text-[12.5px] text-[#1C1917] outline-none focus:border-gov-brand focus:ring-2 focus:ring-gov-brand/15"
                     />
                   </div>
                   <div>
@@ -326,7 +321,7 @@ export function HitlChecklistPanel({
                     <select
                       value={reviewerRole}
                       onChange={(e) => setReviewerRole(e.target.value)}
-                      className="w-full rounded-lg border border-[#D6D3CB] bg-white px-3 py-1.5 text-[12.5px] text-[#1C1917] outline-none focus:border-[#0F5C55]"
+                      className="w-full rounded-lg border border-[#D6D3CB] bg-white px-3 py-1.5 text-[12.5px] text-[#1C1917] outline-none focus:border-gov-brand"
                     >
                       <option value="窗口初审员">政务窗口初审员</option>
                       <option value="财务复核专员">财务口径复核专员</option>
@@ -340,7 +335,7 @@ export function HitlChecklistPanel({
                     type="checkbox"
                     checked={pledgeChecked}
                     onChange={(e) => setPledgeChecked(e.target.checked)}
-                    className="mt-0.5 rounded border-stone-300 text-[#0F5C55]"
+                    className="mt-0.5 rounded border-stone-300 text-gov-brand"
                   />
                   <span>
                     本人承诺已现场核验原始佐证文件或电子税务/统计回执，对本次人工复核覆写结论承担真实性与合规留痕责任。
@@ -352,26 +347,31 @@ export function HitlChecklistPanel({
                     type="button"
                     disabled={!canUnlock}
                     onClick={() => {
+                      if (!canUnlock) return;
+                      authTrigger.current?.focus({ preventScroll: true });
                       setUnlocked(true);
                       setShowAuthBox(false);
                     }}
-                    className="inline-flex items-center gap-1.5 rounded-lg bg-[#0F5C55] px-4 py-1.5 text-[12px] font-semibold text-white shadow-sm transition hover:bg-[#0B4640] disabled:cursor-not-allowed disabled:bg-stone-300"
+                    className="inline-flex items-center gap-1.5 rounded-lg bg-gov-brand px-4 py-1.5 text-[12px] font-semibold text-white shadow-sm transition hover:bg-gov-brandDeep disabled:cursor-not-allowed disabled:bg-stone-300"
                   >
                     <Unlock className="h-3.5 w-3.5" />
                     确认身份并解锁复核面板
                   </button>
                 </div>
+              </fieldset>
               </div>
-            )}
+            </div>
           </div>
-        )}
+          </div>
+        </div>
 
         {/* Unlocked Governance Form + 3 Controlled Override Actions */}
-        {unlocked && (
-          <div className="mt-3.5 space-y-3.5">
+        <div id={actionsId} data-expanded={unlocked} inert={!unlocked} aria-hidden={!unlocked} className="gov-accordion gov-hitl-fold">
+          <div>
+          <fieldset disabled={!unlocked} className="mt-3.5 min-w-0 space-y-3.5">
             {/* Mandatory Evidence & Rationale Gate */}
-            <div className="rounded-xl border border-[#0F5C55]/25 bg-[#EEF6F4]/50 p-3.5 space-y-2.5">
-              <div className="text-[11.5px] font-semibold text-[#0B4640]">
+            <div className="rounded-xl border border-gov-brand/25 bg-[#EEF6F4]/50 p-3.5 space-y-2.5">
+              <div className="text-[11.5px] font-semibold text-gov-brandDeep">
                 覆写前置要件（必填：选择法定依据 + 填写 ≥ 8 字核查说明后方可触发下方操作）
               </div>
               <div className="grid grid-cols-1 gap-2.5 md:grid-cols-2">
@@ -382,7 +382,7 @@ export function HitlChecklistPanel({
                   <select
                     value={legalBasis}
                     onChange={(e) => setLegalBasis(e.target.value)}
-                    className="w-full rounded-lg border border-[#D6D3CB] bg-white px-2.5 py-1.5 text-[12px] text-[#1C1917] outline-none focus:border-[#0F5C55]"
+                    className="w-full rounded-lg border border-[#D6D3CB] bg-white px-2.5 py-1.5 text-[12px] text-[#1C1917] outline-none focus:border-gov-brand"
                   >
                     {LEGAL_BASIS_OPTIONS.map((opt) => (
                       <option key={opt} value={opt}>
@@ -401,11 +401,11 @@ export function HitlChecklistPanel({
                       onClick={() => evidenceInputRef.current?.click()}
                       className="inline-flex items-center gap-1.5 rounded-lg border border-[#D6D3CB] bg-white px-3 py-1.5 text-[11.5px] font-medium text-stone-700 hover:bg-[#FAF9F6]"
                     >
-                      <Paperclip className="h-3.5 w-3.5 text-[#0F5C55]" />
+                      <Paperclip className="h-3.5 w-3.5 text-gov-brand" />
                       {evidenceFileName ? '更换佐证文件' : '上传调节表/回执截图'}
                     </button>
                     {evidenceFileName && (
-                      <span className="truncate font-mono text-[11px] text-[#0F5C55]">
+                      <span className="truncate font-mono text-[11px] text-gov-brand">
                         {evidenceFileName}
                       </span>
                     )}
@@ -428,7 +428,7 @@ export function HitlChecklistPanel({
                   <span>具体核查理由与差异调节说明（至少 8 个字）*</span>
                   <span
                     className={`font-mono text-[10.5px] ${
-                      rationale.trim().length >= 8 ? 'text-[#0F5C55]' : 'text-amber-700'
+                      rationale.trim().length >= 8 ? 'text-gov-brand' : 'text-amber-700'
                     }`}
                   >
                     {rationale.trim().length} / 8 字
@@ -439,7 +439,7 @@ export function HitlChecklistPanel({
                   value={rationale}
                   onChange={(e) => setRationale(e.target.value)}
                   placeholder="例如：已核对企业盖章版口径差异调节表，140万为委托境外研发与折旧摊销口径差异，符合归集规范"
-                  className="w-full rounded-lg border border-[#D6D3CB] bg-white px-3 py-1.5 text-[12px] text-[#1C1917] outline-none focus:border-[#0F5C55] focus:ring-2 focus:ring-[#0F5C55]/15"
+                  className="w-full rounded-lg border border-[#D6D3CB] bg-white px-3 py-1.5 text-[12px] text-[#1C1917] outline-none focus:border-gov-brand focus:ring-2 focus:ring-gov-brand/15"
                 />
               </div>
             </div>
@@ -460,7 +460,7 @@ export function HitlChecklistPanel({
                     value={statFixWan}
                     onChange={(e) => setStatFixWan(e.target.value)}
                     placeholder={String(review.amounts_wan.tax ?? 520)}
-                    className="w-full rounded-lg border border-[#D6D3CB] bg-white px-2.5 py-1.5 font-mono text-[12px] tabular-nums outline-none focus:border-[#0F5C55]"
+                    className="w-full rounded-lg border border-[#D6D3CB] bg-white px-2.5 py-1.5 font-mono text-[12px] tabular-nums outline-none focus:border-gov-brand"
                   />
                   <button
                     type="button"
@@ -481,7 +481,7 @@ export function HitlChecklistPanel({
                         `核定统计 107-2 调整口径为 ${val} 万元`,
                       );
                     }}
-                    className="shrink-0 rounded-lg bg-[#0F5C55] px-3 py-1.5 text-[11.5px] font-semibold text-white hover:bg-[#0B4640] disabled:cursor-not-allowed disabled:bg-stone-300"
+                    className="shrink-0 rounded-lg bg-gov-brand px-3 py-1.5 text-[11.5px] font-semibold text-white hover:bg-gov-brandDeep disabled:cursor-not-allowed disabled:bg-stone-300"
                   >
                     提交核定
                   </button>
@@ -529,7 +529,7 @@ export function HitlChecklistPanel({
                         },
                       );
                     }}
-                    className="w-full rounded-lg bg-[#0F5C55] px-3 py-1.5 text-[11.5px] font-semibold text-white hover:bg-[#0B4640] disabled:cursor-not-allowed disabled:bg-stone-300"
+                    className="w-full rounded-lg bg-gov-brand px-3 py-1.5 text-[11.5px] font-semibold text-white hover:bg-gov-brandDeep disabled:cursor-not-allowed disabled:bg-stone-300"
                   >
                     确认申报表 & 承诺书公章已补全
                   </button>
@@ -565,15 +565,16 @@ export function HitlChecklistPanel({
                         `核定正式汇算清缴申报日为 ${filingFixDate}`,
                       )
                     }
-                    className="shrink-0 rounded-lg bg-[#0F5C55] px-3 py-1.5 text-[11.5px] font-semibold text-white hover:bg-[#0B4640] disabled:cursor-not-allowed disabled:bg-stone-300"
+                    className="shrink-0 rounded-lg bg-gov-brand px-3 py-1.5 text-[11.5px] font-semibold text-white hover:bg-gov-brandDeep disabled:cursor-not-allowed disabled:bg-stone-300"
                   >
                     核定
                   </button>
                 </div>
               </div>
             </div>
+          </fieldset>
           </div>
-        )}
+        </div>
 
         {/* 7-Document Pre-fill Matrix */}
         <div className="mt-4 overflow-hidden rounded-xl border border-[#E7E5DF]">
@@ -600,7 +601,7 @@ export function HitlChecklistPanel({
                       <span
                         className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10.5px] font-semibold ${
                           present
-                            ? 'bg-[#EEF6F4] text-[#0F5C55]'
+                            ? 'bg-[#EEF6F4] text-gov-brand'
                             : 'bg-rose-50 text-rose-700'
                         }`}
                       >
@@ -642,7 +643,7 @@ export function HitlChecklistPanel({
           <div className="mt-3.5 rounded-xl border border-[#DFDDD6] bg-[#FAF9F6] p-3.5">
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-1.5 text-[11.5px] font-semibold text-[#1C1917]">
-                <History className="h-3.5 w-3.5 text-[#0F5C55]" />
+                <History className="h-3.5 w-3.5 text-gov-brand" />
                 人工复核审计留痕（将同步归档至导出的 Word 与 Excel）
               </div>
               <span className="font-mono text-[10.5px] text-stone-500">共 {auditLogs.length} 条记录</span>
@@ -654,8 +655,8 @@ export function HitlChecklistPanel({
                   className="rounded-lg border border-[#E7E5DF] bg-white px-3 py-2"
                 >
                   <div className="flex flex-wrap items-center justify-between gap-2">
-                    <span className="inline-flex items-center gap-1.5 font-semibold text-[#0B4640]">
-                      <ClipboardCheck className="h-3.5 w-3.5 text-[#0F5C55]" />
+                    <span className="inline-flex items-center gap-1.5 font-semibold text-gov-brandDeep">
+                      <ClipboardCheck className="h-3.5 w-3.5 text-gov-brand" />
                       {log.reviewer}（{log.role}）
                     </span>
                     <span className="font-mono text-[10.5px] text-stone-400">{log.at}</span>
@@ -664,7 +665,7 @@ export function HitlChecklistPanel({
                   <div className="mt-1 flex flex-wrap gap-2 text-[10.5px] text-stone-500">
                     <span>依据：{log.basis}</span>
                     {log.evidenceRef && (
-                      <span className="font-mono text-[#0F5C55]">佐证：{log.evidenceRef}</span>
+                      <span className="font-mono text-gov-brand">佐证：{log.evidenceRef}</span>
                     )}
                   </div>
                 </li>

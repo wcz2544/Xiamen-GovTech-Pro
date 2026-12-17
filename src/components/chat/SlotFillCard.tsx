@@ -110,11 +110,11 @@ export function SlotFillCard({
   return (
     <form
       onSubmit={handleSubmit}
-      className="my-3 overflow-hidden rounded-xl border border-[#0F5C55]/30 bg-gradient-to-b from-[#EEF6F4]/60 to-white shadow-sm"
+      className="my-3 overflow-hidden rounded-xl border border-gov-brand/30 bg-gradient-to-b from-[#EEF6F4]/60 to-white shadow-sm"
     >
       <div className="flex items-center justify-between border-b border-[#DFDDD6] px-4 py-2.5">
         <div className="flex items-center gap-2">
-          <ClipboardList className="h-4 w-4 text-[#0F5C55]" />
+          <ClipboardList className="h-4 w-4 text-gov-brand" />
           <span className="text-[12px] font-semibold text-[#1C1917]">
             请补充企业关键画像参数（避免盲猜金额）
           </span>
@@ -124,12 +124,12 @@ export function SlotFillCard({
       <div className="grid grid-cols-1 gap-3 p-4 sm:grid-cols-2">
         {slots.map((slot) => (
           <div key={slot.name} className="space-y-1.5">
-            <label className="block text-[11px] font-medium text-slate-700">
+            <label className="block text-[11px] font-medium text-stone-700">
               {slot.label}
-              {slot.unit && <span className="ml-1 text-slate-400">({slot.unit})</span>}
+              {slot.unit && <span className="ml-1 text-stone-400">({slot.unit})</span>}
             </label>
             {slot.type === 'boolean' ? (
-              <div className="inline-flex rounded-lg bg-slate-100 p-0.5 ring-1 ring-inset ring-slate-200">
+              <div className="inline-flex rounded-lg bg-[#F3F2EE] p-0.5 ring-1 ring-inset ring-[#DFDDD6]">
                 {[
                   { label: '是 / 符合', val: true },
                   { label: '否 / 未达', val: false },
@@ -138,10 +138,10 @@ export function SlotFillCard({
                     key={String(opt.val)}
                     type="button"
                     onClick={() => setValues((prev) => ({ ...prev, [slot.name]: opt.val }))}
-                    className={`rounded-md px-3 py-1 text-[12px] font-medium transition ${
+                    className={`rounded-md px-3 py-1 text-[12px] font-medium transition active:scale-[0.98] ${
                       values[slot.name] === opt.val
-                        ? 'bg-white text-blue-800 shadow-sm'
-                        : 'text-slate-500 hover:text-slate-800'
+                        ? 'bg-white text-[#09403B] shadow-sm ring-1 ring-[#0E5A53]/20'
+                        : 'text-stone-500 hover:text-stone-800'
                     }`}
                   >
                     {opt.label}
@@ -155,10 +155,10 @@ export function SlotFillCard({
                     key={opt}
                     type="button"
                     onClick={() => setValues((prev) => ({ ...prev, [slot.name]: opt }))}
-                    className={`rounded-lg border px-2.5 py-1 text-[12px] font-medium transition ${
+                    className={`rounded-lg border px-2.5 py-1 text-[12px] font-medium transition active:scale-[0.98] ${
                       values[slot.name] === opt
-                        ? 'border-blue-600 bg-blue-50 text-blue-800'
-                        : 'border-slate-200 bg-white text-slate-600 hover:border-slate-300'
+                        ? 'border-[#0E5A53] bg-[#EEF6F4] text-[#09403B]'
+                        : 'border-[#DFDDD6] bg-white text-stone-600 hover:border-stone-400'
                     }`}
                   >
                     {ENUM_LABELS[opt] ?? opt}
@@ -175,10 +175,10 @@ export function SlotFillCard({
                   value={String(values[slot.name] ?? '')}
                   onChange={(e) => setValues((prev) => ({ ...prev, [slot.name]: e.target.value }))}
                   placeholder={`请输入${slot.label}`}
-                  className="w-full rounded-lg border border-slate-200 bg-white py-1.5 pl-3 pr-12 font-mono text-[13px] text-slate-900 outline-none transition focus:border-blue-600 focus:ring-2 focus:ring-blue-600/15 tabular-nums"
+                  className="w-full rounded-lg border border-[#D6D3CB] bg-white py-1.5 pl-3 pr-12 font-mono text-[13px] text-stone-900 outline-none transition focus:border-[#0E5A53] focus:ring-2 focus:ring-[#0E5A53]/15 tabular-nums"
                 />
                 {slot.unit && (
-                  <span className="pointer-events-none absolute right-3 top-2 text-[11px] font-medium text-slate-400">
+                  <span className="pointer-events-none absolute right-3 top-2 text-[11px] font-medium text-stone-400">
                     {slot.unit}
                   </span>
                 )}
@@ -188,11 +188,11 @@ export function SlotFillCard({
         ))}
       </div>
 
-      <div className="flex items-center justify-end border-t border-slate-100 bg-slate-50/70 px-4 py-2.5">
+      <div className="flex items-center justify-end border-t border-stone-100 bg-stone-50/70 px-4 py-2.5">
         <button
           type="submit"
           disabled={disabled}
-          className="inline-flex items-center gap-1.5 rounded-lg bg-[#0F5C55] px-3.5 py-1.5 text-[12px] font-semibold text-white shadow-sm transition hover:bg-[#0B4640] disabled:opacity-60"
+          className="inline-flex items-center gap-1.5 rounded-lg bg-gov-brand px-3.5 py-1.5 text-[12px] font-semibold text-white shadow-sm transition hover:bg-gov-brandDeep disabled:opacity-60"
         >
           提交企业参数 · 立即精准测算
           <ArrowRight className="h-3.5 w-3.5" />

@@ -1,6 +1,6 @@
 'use client';
 
-import React from 'react';
+import React, { useCallback, useEffect, useId, useState } from 'react';
 import {
   AlertTriangle,
   ArrowLeftRight,
@@ -14,17 +14,34 @@ import {
 } from 'lucide-react';
 import type { MaterialPackage, ReviewResult } from '../../lib/types';
 
+import { AnimatedNumber } from '../ui/AnimatedNumber';
+
 interface ReconciliationMatrixProps {
+  active: boolean;
   materials: MaterialPackage;
   review: ReviewResult;
 }
 
-function fmtWan(v: number | null) {
-  if (v === null || v === undefined) return '未提取';
-  return `${v.toLocaleString('zh-CN', { maximumFractionDigits: 2 })} 万元`;
+type AmountKey = keyof ReviewResult['amounts_wan'];
+type PairKey = keyof ReviewResult['differences_wan'];
+
+const PAIRS = [
+  { key: 'audit_tax', cards: ['audit', 'tax'], label: '财务审计 ↔ 税务 A107012' },
+  { key: 'tax_statistics', cards: ['tax', 'statistics'], label: '税务 A107012 ↔ 统计 107-2' },
+  { key: 'audit_statistics', cards: ['audit', 'statistics'], label: '财务审计 ↔ 统计 107-2' },
+] as const satisfies readonly { key: PairKey; cards: readonly AmountKey[]; label: string }[];
+
+function fmtWan(value: number | null | undefined, active: boolean) {
+  if (value == null || !Number.isFinite(value)) return '未提取';
+  return (
+    <>
+      <AnimatedNumber value={value} locale decimals={2} minDecimals={0} durationMs={420} active={active} />
+      <span className="ml-1 text-[12px] font-semibold">万元</span>
+    </>
+  );
 }
 
-export function ReconciliationMatrix({ materials, review }: ReconciliationMatrixProps) {
+export function ReconciliationMatrix({ active, materials, review }: ReconciliationMatrixProps) {
   const { amounts_wan, differences_wan, max_diff_wan } = review;
   const taxDoc = materials.docs.tax_return_a107012;
   const statDoc = materials.docs.stat_107_2;
@@ -32,13 +49,43 @@ export function ReconciliationMatrix({ materials, review }: ReconciliationMatrix
 
   const hasVariance = max_diff_wan !== null && max_diff_wan > 0;
 
+  const id = useId();
+  const [hoverPair, setHoverPair] = useState<PairKey | null>(null);
+  const [focusPair, setFocusPair] = useState<PairKey | null>(null);
+  const [pinnedPair, setPinnedPair] = useState<PairKey | null>(null);
+  const clearPairs = useCallback(() => {
+    setHoverPair(null);
+    setFocusPair(null);
+    setPinnedPair(null);
+  }, []);
+  useEffect(clearPairs, [active, materials, clearPairs]);
+  const selected = active ? PAIRS.find((pair) => pair.key === (hoverPair ?? focusPair ?? pinnedPair)) : undefined;
+  useEffect(() => {
+    if (!selected) return;
+    const escape = (event: KeyboardEvent) => {
+      if (event.key === 'Escape' && !event.isComposing && !event.defaultPrevented) clearPairs();
+    };
+    document.addEventListener('keydown', escape);
+    return () => document.removeEventListener('keydown', escape);
+  }, [selected, clearPairs]);
+
+  const cards = [
+    { key: 'audit', title: '财务口径 · 专项审计报告', document: auditDoc, empty: '未提供',
+      tone: 'border-gov-border bg-gov-paper text-gov-ink', badge: <FileSpreadsheet className="h-4 w-4 shrink-0 text-stone-500" /> },
+    { key: 'tax', title: '税务口径 · 纳税申报表 A107012', document: taxDoc, empty: '未提取',
+      tone: 'border-gov-brand/35 bg-gov-brandSoft text-gov-brandDeep', badge: <span className="shrink-0 rounded bg-gov-brand px-1.5 py-0.5 text-[10px] font-semibold text-white">主基数</span> },
+    { key: 'statistics', title: '统计口径 · 研发活动表 107-2', document: statDoc, empty: '缺失 / 未提供',
+      tone: hasVariance ? 'border-amber-400/80 bg-amber-50/55 text-amber-950' : 'border-gov-border bg-gov-paper text-gov-ink',
+      badge: <span className="shrink-0 rounded bg-stone-200/80 px-1.5 py-0.5 font-mono text-[10px] font-semibold text-stone-700">107-2</span> },
+  ] as const;
+
   return (
     <div className="space-y-4">
       {/* Main 3-Table Financial Reconciliation Card */}
       <div className="overflow-hidden rounded-2xl border border-[#DFDDD6] bg-white shadow-card">
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#E7E5DF] bg-[#FAF9F6] px-5 py-3.5">
           <div className="flex items-center gap-2.5">
-            <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-[#142127] text-[#99F6E4]">
+            <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-gov-sidebar text-[#99F6E4]">
               <Scale className="h-4 w-4" />
             </div>
             <div>
@@ -57,7 +104,7 @@ export function ReconciliationMatrix({ materials, review }: ReconciliationMatrix
                 ? 'bg-stone-100 text-stone-600 ring-stone-200'
                 : hasVariance
                   ? 'bg-amber-50 text-amber-900 ring-amber-300'
-                  : 'bg-[#EEF6F4] text-[#0F5C55] ring-[#0F5C55]/25'
+                  : 'bg-[#EEF6F4] text-gov-brand ring-gov-brand/25'
             }`}
           >
             {max_diff_wan === null ? (
@@ -79,112 +126,64 @@ export function ReconciliationMatrix({ materials, review }: ReconciliationMatrix
           </span>
         </div>
 
-        {/* Three Horizontal Financial Metric Cards */}
-        <div className="grid grid-cols-1 gap-3.5 p-5 md:grid-cols-3">
-          {/* 1. Audit Report */}
-          <div className="rounded-xl border border-[#DFDDD6] bg-[#FAF9F6] p-4">
-            <div className="flex items-center justify-between">
-              <span className="text-[11px] font-semibold text-stone-600">财务口径 · 专项审计报告</span>
-              <FileSpreadsheet className="h-4 w-4 text-stone-500" />
-            </div>
-            <div className="mt-2 font-mono text-[22px] font-bold tracking-tight text-[#1C1917] tabular-nums">
-              {fmtWan(amounts_wan.audit)}
-            </div>
-            <div className="mt-2 flex items-center justify-between border-t border-[#E7E5DF] pt-2 text-[11px] text-stone-500">
-              <span>原始填报</span>
-              <span className="font-mono text-stone-700 tabular-nums">
-                {auditDoc?.rd_amount_raw !== undefined && auditDoc?.rd_amount_raw !== null
-                  ? `${auditDoc.rd_amount_raw.toLocaleString('zh-CN')} ${auditDoc.unit ?? '万元'}`
-                  : '未提供'}
-              </span>
-            </div>
-          </div>
-
-          {/* 2. Tax A107012 */}
-          <div className="rounded-xl border border-[#0F5C55]/35 bg-[#EEF6F4]/70 p-4">
-            <div className="flex items-center justify-between">
-              <span className="text-[11px] font-semibold text-[#0B4640]">
-                税务口径 · 纳税申报表 A107012
-              </span>
-              <span className="rounded bg-[#0F5C55] px-1.5 py-0.5 font-mono text-[10px] font-semibold text-white">
-                主基数
-              </span>
-            </div>
-            <div className="mt-2 font-mono text-[22px] font-bold tracking-tight text-[#0B4640] tabular-nums">
-              {fmtWan(amounts_wan.tax)}
-            </div>
-            <div className="mt-2 flex items-center justify-between border-t border-[#0F5C55]/15 pt-2 text-[11px] text-stone-600">
-              <span>原始填报（自动换算）</span>
-              <span className="font-mono font-semibold text-[#0B4640] tabular-nums">
-                {taxDoc?.rd_amount_raw !== undefined && taxDoc?.rd_amount_raw !== null
-                  ? `${taxDoc.rd_amount_raw.toLocaleString('zh-CN')} ${taxDoc.unit ?? '万元'}`
-                  : '未提取'}
-              </span>
-            </div>
-          </div>
-
-          {/* 3. Stat 107-2 */}
-          <div
-            className={`rounded-xl border p-4 ${
-              hasVariance
-                ? 'border-amber-400/80 bg-amber-50/55'
-                : 'border-[#DFDDD6] bg-[#FAF9F6]'
-            }`}
-          >
-            <div className="flex items-center justify-between">
-              <span className="text-[11px] font-semibold text-stone-700">
-                统计口径 · 研发活动表 107-2
-              </span>
-              <span className="rounded bg-stone-200/80 px-1.5 py-0.5 font-mono text-[10px] font-semibold text-stone-700">
-                107-2
-              </span>
-            </div>
-            <div
-              className={`mt-2 font-mono text-[22px] font-bold tracking-tight tabular-nums ${
-                hasVariance ? 'text-amber-950' : 'text-[#1C1917]'
-              }`}
-            >
-              {fmtWan(amounts_wan.statistics)}
-            </div>
-            <div className="mt-2 flex items-center justify-between border-t border-[#E7E5DF] pt-2 text-[11px] text-stone-500">
-              <span>原始填报</span>
-              <span className="font-mono text-stone-700 tabular-nums">
-                {statDoc?.rd_amount_raw !== undefined && statDoc?.rd_amount_raw !== null
-                  ? `${statDoc.rd_amount_raw.toLocaleString('zh-CN')} ${statDoc.unit ?? '万元'}`
-                  : '缺失 / 未提供'}
-              </span>
-            </div>
-          </div>
+        <div className="grid grid-cols-1 gap-3.5 p-5 md:grid-cols-3 md:grid-rows-[auto_auto_auto]">
+          {cards.map((card) => {
+            const members: readonly AmountKey[] = selected?.cards ?? [];
+            const amount = amounts_wan[card.key];
+            const original = card.document?.rd_amount_raw;
+            return (
+              <div key={card.key} id={`${id}-${card.key}`}
+                className={`gov-amount-card grid min-w-0 grid-rows-[auto_auto_auto] gap-2 rounded-xl border p-4 md:row-span-3 md:grid-rows-subgrid ${card.tone} ${selected
+                  ? members.includes(card.key) ? 'ring-2 ring-inset ring-gov-brand/35' : 'opacity-45'
+                  : ''}`}>
+                <div className="flex items-start justify-between gap-2">
+                  <span className="text-[11px] font-semibold">{card.title}</span>
+                  {card.badge}
+                </div>
+                <div className="flex items-baseline font-mono text-[22px] font-bold tracking-tight tabular-nums">
+                  {fmtWan(amount, active)}
+                </div>
+                <div className="flex flex-wrap items-baseline justify-between gap-x-2 border-t border-gov-border pt-2 text-[11px] text-stone-600">
+                  <span>{card.key === 'tax' ? '原始填报（自动换算）' : '原始填报'}</span>
+                  <span className="font-mono tabular-nums">
+                    {original != null && Number.isFinite(original) ? `${original.toLocaleString('zh-CN')} ${card.document?.unit ?? '万元'}` : card.empty}
+                  </span>
+                </div>
+              </div>
+            );
+          })}
         </div>
 
-        {/* Pairwise Variance Ribbon */}
-        <div className="grid grid-cols-1 gap-2 border-t border-[#E7E5DF] bg-[#FAF9F6] px-5 py-3 text-[11.5px] sm:grid-cols-3">
-          {[
-            { label: '财务审计 ↔ 税务 A107012', val: differences_wan.audit_tax },
-            { label: '税务 A107012 ↔ 统计 107-2', val: differences_wan.tax_statistics },
-            { label: '财务审计 ↔ 统计 107-2', val: differences_wan.audit_statistics },
-          ].map((pair) => (
-            <div
-              key={pair.label}
-              className="flex items-center justify-between rounded-lg border border-[#DFDDD6] bg-white px-3 py-1.5"
-            >
-              <span className="inline-flex items-center gap-1.5 text-stone-600">
-                <ArrowLeftRight className="h-3 w-3 text-stone-400" />
-                {pair.label}
-              </span>
-              <span
-                className={`font-mono font-semibold tabular-nums ${
-                  pair.val === null
-                    ? 'text-stone-400'
-                    : pair.val > 0
-                      ? 'text-amber-800'
-                      : 'text-[#0F5C55]'
-                }`}
-              >
-                {pair.val === null ? '—' : pair.val === 0 ? '0 万元' : `Δ ${pair.val} 万元`}
-              </span>
-            </div>
-          ))}
+        <div className="grid grid-cols-1 gap-2 border-t border-gov-border bg-gov-paper px-5 py-3 text-[11.5px] sm:grid-cols-3">
+          {PAIRS.map((pair) => {
+            const value = differences_wan[pair.key];
+            const available = value != null && Number.isFinite(value);
+            return (
+              <button type="button" key={pair.key}
+                aria-controls={pair.cards.map((key) => `${id}-${key}`).join(' ')}
+                aria-pressed={pinnedPair === pair.key}
+                onPointerEnter={(event) => { if (event.pointerType !== 'touch') setHoverPair(pair.key); }}
+                onPointerLeave={() => setHoverPair((key) => key === pair.key ? null : key)}
+                onFocus={(event) => { if (event.currentTarget.matches(':focus-visible')) setFocusPair(pair.key); }}
+                onBlur={() => setFocusPair((key) => key === pair.key ? null : key)}
+                onClick={(event) => {
+                  if ((event.nativeEvent as PointerEvent).pointerType === 'touch' || event.detail === 0) {
+                    setPinnedPair((key) => key === pair.key ? null : pair.key);
+                  }
+                }}
+                className={`flex items-center justify-between gap-2 rounded-lg border px-3 py-1.5 text-left transition-colors ${selected?.key === pair.key
+                  ? 'border-gov-brand bg-gov-brandSoft font-semibold text-gov-brandDeep'
+                  : 'border-gov-border bg-white text-stone-600'}`}>
+                <span className="inline-flex items-center gap-1.5">
+                  <ArrowLeftRight className="h-3 w-3 shrink-0 text-stone-500" />
+                  {pair.label}
+                </span>
+                <span className={`shrink-0 font-mono font-semibold tabular-nums ${!available ? 'text-stone-500' : value > 0 ? 'text-amber-800' : 'text-gov-brand'}`}>
+                  {!available ? '—' : value === 0 ? '0 万元' : `Δ ${value} 万元`}
+                </span>
+              </button>
+            );
+          })}
         </div>
 
         {/* Non-Accusatory Accounting Reconciliation Note */}
@@ -209,7 +208,7 @@ export function ReconciliationMatrix({ materials, review }: ReconciliationMatrix
               <div
                 className={`flex h-8 w-8 items-center justify-center rounded-lg ${
                   review.stamp_ok === true
-                    ? 'bg-[#EEF6F4] text-[#0F5C55]'
+                    ? 'bg-[#EEF6F4] text-gov-brand'
                     : review.stamp_ok === false
                       ? 'bg-rose-50 text-rose-700'
                       : 'bg-amber-50 text-amber-800'
@@ -225,7 +224,7 @@ export function ReconciliationMatrix({ materials, review }: ReconciliationMatrix
             <span
               className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[11px] font-semibold ring-1 ring-inset ${
                 review.stamp_ok === true
-                  ? 'bg-[#EEF6F4] text-[#0F5C55] ring-[#0F5C55]/25'
+                  ? 'bg-[#EEF6F4] text-gov-brand ring-gov-brand/25'
                   : review.stamp_ok === false
                     ? 'bg-rose-50 text-rose-700 ring-rose-200'
                     : 'bg-amber-50 text-amber-800 ring-amber-200'
@@ -257,7 +256,7 @@ export function ReconciliationMatrix({ materials, review }: ReconciliationMatrix
               <div
                 className={`flex h-8 w-8 items-center justify-center rounded-lg ${
                   review.deadline_ok === true
-                    ? 'bg-[#EEF6F4] text-[#0F5C55]'
+                    ? 'bg-[#EEF6F4] text-gov-brand'
                     : review.deadline_ok === false
                       ? 'bg-rose-50 text-rose-700'
                       : 'bg-amber-50 text-amber-800'
@@ -273,7 +272,7 @@ export function ReconciliationMatrix({ materials, review }: ReconciliationMatrix
             <span
               className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[11px] font-semibold ring-1 ring-inset ${
                 review.deadline_ok === true
-                  ? 'bg-[#EEF6F4] text-[#0F5C55] ring-[#0F5C55]/25'
+                  ? 'bg-[#EEF6F4] text-gov-brand ring-gov-brand/25'
                   : review.deadline_ok === false
                     ? 'bg-rose-50 text-rose-700 ring-rose-200'
                     : 'bg-amber-50 text-amber-800 ring-amber-200'
